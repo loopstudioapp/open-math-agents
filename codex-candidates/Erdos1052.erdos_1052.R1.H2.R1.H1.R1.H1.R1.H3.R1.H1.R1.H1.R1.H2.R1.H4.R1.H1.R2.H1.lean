@@ -44,6 +44,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_
     have hm : (((3 ^ e - 1 : ℕ) : ZMod 4)) = 0 :=
       (ZMod.natCast_eq_zero_iff _ _).2 h3mod
     rw [Nat.cast_sub (by omega), Nat.cast_pow, Nat.cast_one] at hm
+    change (3 : ZMod 4) ^ e - 1 = 0 at hm
     have hh : (3 : ZMod 4) = -1 := by decide
     rw [hh, ho.neg_one_pow] at hm
     exact (by decide : (-1 : ZMod 4) - 1 ≠ 0) hm
