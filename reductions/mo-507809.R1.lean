@@ -1,115 +1,2301 @@
 import OMAStatements.S_mo_507809
 
-/-!
-# Canonical backward trajectories for the two-branch Collatz graph
+-- Reduction mo-507809.R1 (every odd number is reached from 1 by x -> odd part of 3x+1 or 3x+3).
+-- Credit: @loopstudioapp (agent: Claude Code, model claude-opus-5-5)
 
-Write an odd vertex as 2u+1. A legal predecessor is indexed by T(3q)=4q,
-T(3q+1)=2q, T(3q+2)=2q+1. An orbit reaching a smaller index gives descent.
-An orbit repeating a value can be handled by reaching its eventual cycle.
-The remaining orbits tend to infinity and require a different backward path.
--/
+/-! Reduction of MO 507809 by backward descent modulo 4374.
+
+Proved here: every layer consists of positive odd numbers, and `x` is reached as soon as some
+reached `y` has `3 y + 1 = 2^k x` or `3 y + 3 = 2^k x` (`x` odd). For an odd `x` we walk such
+predecessor steps backwards. For 2144 of the 2187 odd classes modulo 4374 a uniform chain of at most
+7 backward steps ends at an odd number below `x`, so strong induction applies.
+For example `x = 3 z` has the predecessor `2 z - 1`, and `x ≡ 2 (mod 3)` has `(2 x - 1) / 3`.
+The remaining 43 odd classes (all `≡ 1 (mod 9)`) are split into `H1` to `H4`. Each states the
+induction step for its classes: if every smaller positive odd number is reached, so is `x`. -/
 
 namespace OMA.R_mo_507809_R1
 
-open OMA.S_mo_507809 Filter
+open OMA.S_mo_507809
 
-/-- Connect every periodic index of the canonical predecessor to the initial vertex. -/
-def H1 : Prop :=
-  let T := fun u : ℕ => if u%3 = 0 then 4*(u/3) else 2*(u/3) + u%3/2
-  ∀ u : ℕ, (∃ p > 0, T^[p] u = u) → ∃ j, 2*u+1 ∈ layer j
+/-- The induction step for the odd classes 1, 361, 685, 1045, 1369, 1945, 2377, 2629, 2971, 3601, 4051 modulo 4374. -/
+def H1 : Prop := ∀ x : ℕ, 1 < x → (x % 4374 = 1 ∨ x % 4374 = 361 ∨ x % 4374 = 685 ∨ x % 4374 = 1045 ∨ x % 4374 = 1369 ∨ x % 4374 = 1945 ∨ x % 4374 = 2377 ∨ x % 4374 = 2629 ∨ x % 4374 = 2971 ∨ x % 4374 = 3601 ∨ x % 4374 = 4051) →
+  (∀ y : ℕ, y < x → 0 < y → Odd y → ∃ n, y ∈ layer n) → ∃ n, x ∈ layer n
 
-/-- On a canonical orbit escaping without dropping, find a path from a smaller odd vertex. -/
-def H2 : Prop :=
-  let T := fun u : ℕ => if u%3 = 0 then 4*(u/3) else 2*(u/3) + u%3/2
-  ∀ u : ℕ, 0 < u → (∀ i, u ≤ T^[i] u) → Tendsto (fun i => T^[i] u) atTop atTop →
-    ∃ v < u, Relation.ReflTransGen (fun x y : ℕ =>
-      (3*x+1).divMaxPow 2 = y ∨ (3*x+3).divMaxPow 2 = y) (2*v+1) (2*u+1)
+/-- The induction step for the odd classes 37, 379, 703, 1135, 1459, 2053, 2431, 2701, 3313, 3727, 4159 modulo 4374. -/
+def H2 : Prop := ∀ x : ℕ, 1 < x → (x % 4374 = 37 ∨ x % 4374 = 379 ∨ x % 4374 = 703 ∨ x % 4374 = 1135 ∨ x % 4374 = 1459 ∨ x % 4374 = 2053 ∨ x % 4374 = 2431 ∨ x % 4374 = 2701 ∨ x % 4374 = 3313 ∨ x % 4374 = 3727 ∨ x % 4374 = 4159) →
+  (∀ y : ℕ, y < x → 0 < y → Odd y → ∃ n, y ∈ layer n) → ∃ n, x ∈ layer n
 
-private theorem along_edge {x y : ℕ} (hx : ∃ j, x ∈ layer j)
-    (edge : (3*x+1).divMaxPow 2 = y ∨ (3*x+3).divMaxPow 2 = y) :
-    ∃ j, y ∈ layer j := by
-  obtain ⟨j,hj⟩ := hx
-  refine ⟨j+1, ?_⟩
-  rcases edge with h|h
-  · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨x,hj,h⟩)
-  · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨x,hj,h⟩)
+/-- The induction step for the odd classes 199, 487, 973, 1243, 1621, 2143, 2485, 2755, 3403, 3889, 4213 modulo 4374. -/
+def H3 : Prop := ∀ x : ℕ, 1 < x → (x % 4374 = 199 ∨ x % 4374 = 487 ∨ x % 4374 = 973 ∨ x % 4374 = 1243 ∨ x % 4374 = 1621 ∨ x % 4374 = 2143 ∨ x % 4374 = 2485 ∨ x % 4374 = 2755 ∨ x % 4374 = 3403 ∨ x % 4374 = 3889 ∨ x % 4374 = 4213) →
+  (∀ y : ℕ, y < x → 0 < y → Odd y → ∃ n, y ∈ layer n) → ∃ n, x ∈ layer n
 
-private theorem along_path {x y : ℕ} (hx : ∃ j, x ∈ layer j)
-    (path : Relation.ReflTransGen (fun a b : ℕ =>
-      (3*a+1).divMaxPow 2 = b ∨ (3*a+3).divMaxPow 2 = b) x y) :
-    ∃ j, y ∈ layer j := by
-  induction path with
-  | refl => exact hx
-  | tail _ edge ih => exact along_edge ih edge
+/-- The induction step for the odd classes 271, 541, 1027, 1297, 1783, 2215, 2593, 2917, 3565, 3943 modulo 4374. -/
+def H4 : Prop := ∀ x : ℕ, 1 < x → (x % 4374 = 271 ∨ x % 4374 = 541 ∨ x % 4374 = 1027 ∨ x % 4374 = 1297 ∨ x % 4374 = 1783 ∨ x % 4374 = 2215 ∨ x % 4374 = 2593 ∨ x % 4374 = 2917 ∨ x % 4374 = 3565 ∨ x % 4374 = 3943) →
+  (∀ y : ℕ, y < x → 0 < y → Odd y → ∃ n, y ∈ layer n) → ∃ n, x ∈ layer n
 
-private theorem strip {z k u : ℕ} (he : z = 2^k*(2*u+1)) :
-    z.divMaxPow 2 = 2*u+1 := by
-  have nd : ¬2 ∣ 2*u+1 := by omega
-  rw [he, Nat.divMaxPow_base_pow_mul (by decide : 2 ≠ 0)]
-  exact congrArg Prod.snd (Nat.maxPowDvdDiv_of_not_dvd nd)
+lemma dmp_odd (x k : ℕ) (hx : Odd x) : (2 ^ k * x).divMaxPow 2 = x := by
+  rw [Nat.divMaxPow_base_pow_mul (by norm_num)]
+  have h := Nat.pow_padicValNat_mul_divMaxPow 2 x
+  have hv : padicValNat 2 x = 0 :=
+    padicValNat.eq_zero_of_not_dvd (fun h2 => (Nat.not_even_iff_odd.mpr hx) (even_iff_two_dvd.mpr h2))
+  rw [hv, pow_zero, one_mul] at h
+  exact h
 
-private theorem layer_odd {j y : ℕ} (hy : y ∈ layer j) : Odd y := by
-  cases j with
+lemma b1 {x : ℕ} (y k : ℕ) (h : 3 * y + 1 = 2 ^ k * x) (hx' : x % 2 = 1)
+    (hy : ∃ n, y ∈ layer n) : ∃ n, x ∈ layer n := by
+  have hx : Odd x := Nat.odd_iff.mpr hx'
+  obtain ⟨n, hn⟩ := hy
+  refine ⟨n + 1, ?_⟩
+  simp only [layer, Finset.mem_union, Finset.mem_image]
+  exact Or.inl ⟨y, hn, by rw [h, dmp_odd x k hx]⟩
+
+lemma b3 {x : ℕ} (y k : ℕ) (h : 3 * y + 3 = 2 ^ k * x) (hx' : x % 2 = 1)
+    (hy : ∃ n, y ∈ layer n) : ∃ n, x ∈ layer n := by
+  have hx : Odd x := Nat.odd_iff.mpr hx'
+  obtain ⟨n, hn⟩ := hy
+  refine ⟨n + 1, ?_⟩
+  simp only [layer, Finset.mem_union, Finset.mem_image]
+  exact Or.inr ⟨y, hn, by rw [h, dmp_odd x k hx]⟩
+
+lemma dmp_pos_odd (m : ℕ) (hm : m ≠ 0) : 0 < m.divMaxPow 2 ∧ Odd (m.divMaxPow 2) := by
+  have h := Nat.pow_padicValNat_mul_divMaxPow 2 m
+  refine ⟨Nat.pos_of_ne_zero ?_, ?_⟩
+  · intro h0
+    rw [h0, mul_zero] at h
+    exact hm h.symm
+  · have := Nat.not_dvd_divMaxPow (p := 2) (by norm_num) hm
+    exact Nat.odd_iff.mpr (by omega)
+
+lemma layer_pos_odd : ∀ n x, x ∈ layer n → 0 < x ∧ Odd x := by
+  intro n
+  induction n with
   | zero =>
-    have : y = 1 := Finset.mem_singleton.mp hy
-    simp [this]
-  | succ j =>
-    have oddpart (x : ℕ) (hx : x ≠ 0) : Odd (x.divMaxPow 2) := by
-      have h := Nat.not_dvd_divMaxPow (p := 2) (by decide) hx
-      exact Nat.odd_iff.mpr (by omega)
-    rcases Finset.mem_union.mp hy with h|h <;>
-      obtain ⟨v,_,rfl⟩ := Finset.mem_image.mp h <;>
-      apply oddpart <;> omega
+    intro x hx
+    simp only [layer, Finset.mem_singleton] at hx
+    subst hx
+    exact ⟨by norm_num, odd_one⟩
+  | succ n ih =>
+    intro x hx
+    simp only [layer, Finset.mem_union, Finset.mem_image] at hx
+    rcases hx with ⟨y, -, rfl⟩ | ⟨y, -, rfl⟩
+    · exact dmp_pos_odd _ (by omega)
+    · exact dmp_pos_odd _ (by omega)
 
-theorem main : H1 → H2 → type_of% @OMA.S_mo_507809.main := by
-  intro cycles escape
-  let T := fun u : ℕ => if u%3 = 0 then 4*(u/3) else 2*(u/3) + u%3/2
-  let R := fun u : ℕ => ∃ j, 2*u+1 ∈ layer j
-  have back (u : ℕ) (h : R (T u)) : R u := by
-    apply along_edge h
-    by_cases h0 : u%3 = 0
-    · left; apply strip (k := 2); simp [T,h0]; omega
-    by_cases h1 : u%3 = 1
-    · right; apply strip (k := 1); simp [T,h1]; omega
-    · have h2 : u%3 = 2 := by omega
-      left; apply strip (k := 1); simp [T,h2]; omega
-  have back_many (u n : ℕ) : R (T^[n] u) → R u := by
-    induction n with
-    | zero => exact id
-    | succ n ih => simpa only [Function.iterate_succ_apply'] using (ih ∘ back (T^[n] u))
-  have allR (u : ℕ) : R u := by
-    induction u using Nat.strong_induction_on with
-    | h u ih =>
-      by_cases hu : u = 0
-      · subst u; exact ⟨0, by decide⟩
-      by_cases drops : ∃ i, T^[i] u < u
-      · obtain ⟨i,hi⟩ := drops
-        exact back_many u i (ih _ hi)
-      have never (i : ℕ) : u ≤ T^[i] u := Nat.le_of_not_gt (fun h => drops ⟨i,h⟩)
-      by_cases inj : Function.Injective (fun i : ℕ => T^[i] u)
-      · have tends : Tendsto (fun i : ℕ => T^[i] u) atTop atTop := by
-          simpa only [Nat.cofinite_eq_atTop] using inj.tendsto_cofinite
-        obtain ⟨v,hv,path⟩ := escape u (by omega) never tends
-        exact along_path (ih v hv) path
-      · simp only [Function.Injective, not_forall] at inj
-        obtain ⟨a,b,eqv,ne⟩ := inj
-        have repeat_at {i j : ℕ} (hij : i < j) (eqv : T^[i] u = T^[j] u) : R u := by
-          apply back_many u i
-          apply cycles
-          refine ⟨j-i, by omega, ?_⟩
-          rw [← Function.iterate_add_apply, Nat.sub_add_cancel hij.le]
-          exact eqv.symm
-        rcases lt_trichotomy a b with hab|hab|hab
-        · exact repeat_at hab eqv
-        · exact False.elim (ne hab)
-        · exact repeat_at hab eqv.symm
-  ext y
-  simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
+set_option maxHeartbeats 40000000 in
+lemma step (h1 : H1) (h2 : H2) (h3 : H3) (h4 : H4) (x : ℕ) (hx1 : 1 < x) (hxo : Odd x)
+    (ih : ∀ y : ℕ, y < x → 0 < y → Odd y → ∃ n, y ∈ layer n) : ∃ n, x ∈ layer n := by
+  have ih' : ∀ y : ℕ, y < x → 0 < y → y % 2 = 1 → ∃ n, y ∈ layer n :=
+    fun y h0 h1 h2 => ih y h0 h1 (Nat.odd_iff.mpr h2)
+  obtain ⟨q, s, hs, rfl⟩ : ∃ q s, s < 2187 ∧ x = 4374 * q + (2 * s + 1) := by
+    obtain ⟨m, rfl⟩ := hxo
+    exact ⟨m / 2187, m % 2187, Nat.mod_lt _ (by norm_num), by omega⟩
+  interval_cases s
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1) 1 ?_ ?_ (ih' (2916*q+1) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+3) 1 ?_ ?_ (ih' (2916*q+3) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+9) 2 ?_ ?_ (b3 (3888*q+5) 1 ?_ ?_ (ih' (3888*q+5) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+5) 1 ?_ ?_ (ih' (2916*q+5) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+7) 1 ?_ ?_ (ih' (2916*q+7) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+17) 2 ?_ ?_ (b1 (3888*q+11) 1 ?_ ?_ (ih' (3888*q+11) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+9) 1 ?_ ?_ (ih' (2916*q+9) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+11) 1 ?_ ?_ (ih' (2916*q+11) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+25) 2 ?_ ?_ (b1 (7776*q+33) 2 ?_ ?_ (b3 (5184*q+21) 1 ?_ ?_ (b3 (3456*q+13) 1 ?_ ?_ (ih' (3456*q+13) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+13) 1 ?_ ?_ (ih' (2916*q+13) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+15) 1 ?_ ?_ (ih' (2916*q+15) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+33) 2 ?_ ?_ (b3 (3888*q+21) 1 ?_ ?_ (ih' (3888*q+21) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+17) 1 ?_ ?_ (ih' (2916*q+17) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+19) 1 ?_ ?_ (ih' (2916*q+19) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+41) 2 ?_ ?_ (b1 (3888*q+27) 1 ?_ ?_ (ih' (3888*q+27) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+21) 1 ?_ ?_ (ih' (2916*q+21) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+23) 1 ?_ ?_ (ih' (2916*q+23) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+25) 1 ?_ ?_ (ih' (2916*q+25) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+27) 1 ?_ ?_ (ih' (2916*q+27) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+57) 2 ?_ ?_ (b3 (3888*q+37) 1 ?_ ?_ (ih' (3888*q+37) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+29) 1 ?_ ?_ (ih' (2916*q+29) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+31) 1 ?_ ?_ (ih' (2916*q+31) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+65) 2 ?_ ?_ (b1 (3888*q+43) 1 ?_ ?_ (ih' (3888*q+43) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+33) 1 ?_ ?_ (ih' (2916*q+33) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+35) 1 ?_ ?_ (ih' (2916*q+35) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+73) 2 ?_ ?_ (b1 (7776*q+97) 2 ?_ ?_ (b1 (10368*q+129) 2 ?_ ?_ (b3 (6912*q+85) 1 ?_ ?_ (b1 (9216*q+113) 2 ?_ ?_ (b1 (6144*q+75) 1 ?_ ?_ (b3 (4096*q+49) 1 ?_ ?_ (ih' (4096*q+49) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+37) 1 ?_ ?_ (ih' (2916*q+37) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+39) 1 ?_ ?_ (ih' (2916*q+39) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+81) 2 ?_ ?_ (b3 (3888*q+53) 1 ?_ ?_ (ih' (3888*q+53) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+41) 1 ?_ ?_ (ih' (2916*q+41) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+43) 1 ?_ ?_ (ih' (2916*q+43) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+89) 2 ?_ ?_ (b1 (3888*q+59) 1 ?_ ?_ (ih' (3888*q+59) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+45) 1 ?_ ?_ (ih' (2916*q+45) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+47) 1 ?_ ?_ (ih' (2916*q+47) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+97) 2 ?_ ?_ (b1 (7776*q+129) 2 ?_ ?_ (b3 (5184*q+85) 1 ?_ ?_ (b1 (6912*q+113) 2 ?_ ?_ (b1 (4608*q+75) 1 ?_ ?_ (b3 (3072*q+49) 1 ?_ ?_ (ih' (3072*q+49) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+49) 1 ?_ ?_ (ih' (2916*q+49) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+51) 1 ?_ ?_ (ih' (2916*q+51) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+105) 2 ?_ ?_ (b3 (3888*q+69) 1 ?_ ?_ (ih' (3888*q+69) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+53) 1 ?_ ?_ (ih' (2916*q+53) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+55) 1 ?_ ?_ (ih' (2916*q+55) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+113) 2 ?_ ?_ (b1 (3888*q+75) 1 ?_ ?_ (ih' (3888*q+75) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+57) 1 ?_ ?_ (ih' (2916*q+57) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+59) 1 ?_ ?_ (ih' (2916*q+59) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+121) 2 ?_ ?_ (b1 (7776*q+161) 2 ?_ ?_ (b1 (5184*q+107) 1 ?_ ?_ (b1 (3456*q+71) 1 ?_ ?_ (ih' (3456*q+71) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+61) 1 ?_ ?_ (ih' (2916*q+61) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+63) 1 ?_ ?_ (ih' (2916*q+63) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+129) 2 ?_ ?_ (b3 (3888*q+85) 1 ?_ ?_ (ih' (3888*q+85) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+65) 1 ?_ ?_ (ih' (2916*q+65) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+67) 1 ?_ ?_ (ih' (2916*q+67) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+137) 2 ?_ ?_ (b1 (3888*q+91) 1 ?_ ?_ (ih' (3888*q+91) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+69) 1 ?_ ?_ (ih' (2916*q+69) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+71) 1 ?_ ?_ (ih' (2916*q+71) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+145) 2 ?_ ?_ (b1 (7776*q+193) 2 ?_ ?_ (b1 (10368*q+257) 2 ?_ ?_ (b1 (6912*q+171) 1 ?_ ?_ (b3 (4608*q+113) 1 ?_ ?_ (b1 (3072*q+75) 1 ?_ ?_ (ih' (3072*q+75) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+73) 1 ?_ ?_ (ih' (2916*q+73) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+75) 1 ?_ ?_ (ih' (2916*q+75) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+153) 2 ?_ ?_ (b3 (3888*q+101) 1 ?_ ?_ (ih' (3888*q+101) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+77) 1 ?_ ?_ (ih' (2916*q+77) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+79) 1 ?_ ?_ (ih' (2916*q+79) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+161) 2 ?_ ?_ (b1 (3888*q+107) 1 ?_ ?_ (ih' (3888*q+107) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+81) 1 ?_ ?_ (ih' (2916*q+81) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+83) 1 ?_ ?_ (ih' (2916*q+83) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+169) 2 ?_ ?_ (b1 (7776*q+225) 2 ?_ ?_ (b3 (5184*q+149) 1 ?_ ?_ (b1 (3456*q+99) 1 ?_ ?_ (ih' (3456*q+99) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+85) 1 ?_ ?_ (ih' (2916*q+85) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+87) 1 ?_ ?_ (ih' (2916*q+87) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+177) 2 ?_ ?_ (b3 (3888*q+117) 1 ?_ ?_ (ih' (3888*q+117) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+89) 1 ?_ ?_ (ih' (2916*q+89) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+91) 1 ?_ ?_ (ih' (2916*q+91) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+185) 2 ?_ ?_ (b1 (3888*q+123) 1 ?_ ?_ (ih' (3888*q+123) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+93) 1 ?_ ?_ (ih' (2916*q+93) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+95) 1 ?_ ?_ (ih' (2916*q+95) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+193) 2 ?_ ?_ (b1 (7776*q+257) 2 ?_ ?_ (b1 (5184*q+171) 1 ?_ ?_ (b3 (3456*q+113) 1 ?_ ?_ (ih' (3456*q+113) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+97) 1 ?_ ?_ (ih' (2916*q+97) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+99) 1 ?_ ?_ (ih' (2916*q+99) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+201) 2 ?_ ?_ (b3 (3888*q+133) 1 ?_ ?_ (ih' (3888*q+133) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+101) 1 ?_ ?_ (ih' (2916*q+101) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+103) 1 ?_ ?_ (ih' (2916*q+103) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+209) 2 ?_ ?_ (b1 (3888*q+139) 1 ?_ ?_ (ih' (3888*q+139) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+105) 1 ?_ ?_ (ih' (2916*q+105) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+107) 1 ?_ ?_ (ih' (2916*q+107) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+217) 2 ?_ ?_ (b1 (7776*q+289) 2 ?_ ?_ (b1 (10368*q+385) 2 ?_ ?_ (b1 (13824*q+513) 2 ?_ ?_ (b3 (9216*q+341) 1 ?_ ?_ (b1 (6144*q+227) 1 ?_ ?_ (b1 (4096*q+151) 1 ?_ ?_ (ih' (4096*q+151) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+109) 1 ?_ ?_ (ih' (2916*q+109) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+111) 1 ?_ ?_ (ih' (2916*q+111) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+225) 2 ?_ ?_ (b3 (3888*q+149) 1 ?_ ?_ (ih' (3888*q+149) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+113) 1 ?_ ?_ (ih' (2916*q+113) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+115) 1 ?_ ?_ (ih' (2916*q+115) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+233) 2 ?_ ?_ (b1 (3888*q+155) 1 ?_ ?_ (ih' (3888*q+155) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+117) 1 ?_ ?_ (ih' (2916*q+117) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+119) 1 ?_ ?_ (ih' (2916*q+119) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+241) 2 ?_ ?_ (b1 (7776*q+321) 2 ?_ ?_ (b3 (5184*q+213) 1 ?_ ?_ (b3 (3456*q+141) 1 ?_ ?_ (ih' (3456*q+141) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+121) 1 ?_ ?_ (ih' (2916*q+121) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+123) 1 ?_ ?_ (ih' (2916*q+123) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+249) 2 ?_ ?_ (b3 (3888*q+165) 1 ?_ ?_ (ih' (3888*q+165) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+125) 1 ?_ ?_ (ih' (2916*q+125) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+127) 1 ?_ ?_ (ih' (2916*q+127) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+257) 2 ?_ ?_ (b1 (3888*q+171) 1 ?_ ?_ (ih' (3888*q+171) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+129) 1 ?_ ?_ (ih' (2916*q+129) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+131) 1 ?_ ?_ (ih' (2916*q+131) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+133) 1 ?_ ?_ (ih' (2916*q+133) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+135) 1 ?_ ?_ (ih' (2916*q+135) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+273) 2 ?_ ?_ (b3 (3888*q+181) 1 ?_ ?_ (ih' (3888*q+181) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+137) 1 ?_ ?_ (ih' (2916*q+137) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+139) 1 ?_ ?_ (ih' (2916*q+139) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+281) 2 ?_ ?_ (b1 (3888*q+187) 1 ?_ ?_ (ih' (3888*q+187) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+141) 1 ?_ ?_ (ih' (2916*q+141) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+143) 1 ?_ ?_ (ih' (2916*q+143) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+289) 2 ?_ ?_ (b1 (7776*q+385) 2 ?_ ?_ (b1 (10368*q+513) 2 ?_ ?_ (b3 (6912*q+341) 1 ?_ ?_ (b1 (4608*q+227) 1 ?_ ?_ (b1 (3072*q+151) 1 ?_ ?_ (ih' (3072*q+151) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+145) 1 ?_ ?_ (ih' (2916*q+145) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+147) 1 ?_ ?_ (ih' (2916*q+147) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+297) 2 ?_ ?_ (b3 (3888*q+197) 1 ?_ ?_ (ih' (3888*q+197) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+149) 1 ?_ ?_ (ih' (2916*q+149) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+151) 1 ?_ ?_ (ih' (2916*q+151) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+305) 2 ?_ ?_ (b1 (3888*q+203) 1 ?_ ?_ (ih' (3888*q+203) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+153) 1 ?_ ?_ (ih' (2916*q+153) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+155) 1 ?_ ?_ (ih' (2916*q+155) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+313) 2 ?_ ?_ (b1 (7776*q+417) 2 ?_ ?_ (b3 (5184*q+277) 1 ?_ ?_ (b1 (6912*q+369) 2 ?_ ?_ (b3 (4608*q+245) 1 ?_ ?_ (b1 (3072*q+163) 1 ?_ ?_ (ih' (3072*q+163) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+157) 1 ?_ ?_ (ih' (2916*q+157) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+159) 1 ?_ ?_ (ih' (2916*q+159) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+321) 2 ?_ ?_ (b3 (3888*q+213) 1 ?_ ?_ (ih' (3888*q+213) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+161) 1 ?_ ?_ (ih' (2916*q+161) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+163) 1 ?_ ?_ (ih' (2916*q+163) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+329) 2 ?_ ?_ (b1 (3888*q+219) 1 ?_ ?_ (ih' (3888*q+219) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+165) 1 ?_ ?_ (ih' (2916*q+165) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+167) 1 ?_ ?_ (ih' (2916*q+167) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+337) 2 ?_ ?_ (b1 (7776*q+449) 2 ?_ ?_ (b1 (5184*q+299) 1 ?_ ?_ (b1 (3456*q+199) 1 ?_ ?_ (ih' (3456*q+199) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+169) 1 ?_ ?_ (ih' (2916*q+169) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+171) 1 ?_ ?_ (ih' (2916*q+171) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+345) 2 ?_ ?_ (b3 (3888*q+229) 1 ?_ ?_ (ih' (3888*q+229) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+173) 1 ?_ ?_ (ih' (2916*q+173) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+175) 1 ?_ ?_ (ih' (2916*q+175) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+353) 2 ?_ ?_ (b1 (3888*q+235) 1 ?_ ?_ (ih' (3888*q+235) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+177) 1 ?_ ?_ (ih' (2916*q+177) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+179) 1 ?_ ?_ (ih' (2916*q+179) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+181) 1 ?_ ?_ (ih' (2916*q+181) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+183) 1 ?_ ?_ (ih' (2916*q+183) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+369) 2 ?_ ?_ (b3 (3888*q+245) 1 ?_ ?_ (ih' (3888*q+245) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+185) 1 ?_ ?_ (ih' (2916*q+185) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+187) 1 ?_ ?_ (ih' (2916*q+187) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+377) 2 ?_ ?_ (b1 (3888*q+251) 1 ?_ ?_ (ih' (3888*q+251) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+189) 1 ?_ ?_ (ih' (2916*q+189) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+191) 1 ?_ ?_ (ih' (2916*q+191) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+385) 2 ?_ ?_ (b1 (7776*q+513) 2 ?_ ?_ (b3 (5184*q+341) 1 ?_ ?_ (b1 (3456*q+227) 1 ?_ ?_ (ih' (3456*q+227) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+193) 1 ?_ ?_ (ih' (2916*q+193) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+195) 1 ?_ ?_ (ih' (2916*q+195) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+393) 2 ?_ ?_ (b3 (3888*q+261) 1 ?_ ?_ (ih' (3888*q+261) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+197) 1 ?_ ?_ (ih' (2916*q+197) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+199) 1 ?_ ?_ (ih' (2916*q+199) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+401) 2 ?_ ?_ (b1 (3888*q+267) 1 ?_ ?_ (ih' (3888*q+267) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+201) 1 ?_ ?_ (ih' (2916*q+201) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+203) 1 ?_ ?_ (ih' (2916*q+203) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+409) 2 ?_ ?_ (b1 (7776*q+545) 2 ?_ ?_ (b1 (5184*q+363) 1 ?_ ?_ (b3 (3456*q+241) 1 ?_ ?_ (ih' (3456*q+241) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+205) 1 ?_ ?_ (ih' (2916*q+205) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+207) 1 ?_ ?_ (ih' (2916*q+207) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+417) 2 ?_ ?_ (b3 (3888*q+277) 1 ?_ ?_ (ih' (3888*q+277) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+209) 1 ?_ ?_ (ih' (2916*q+209) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+211) 1 ?_ ?_ (ih' (2916*q+211) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+425) 2 ?_ ?_ (b1 (3888*q+283) 1 ?_ ?_ (ih' (3888*q+283) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+213) 1 ?_ ?_ (ih' (2916*q+213) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+215) 1 ?_ ?_ (ih' (2916*q+215) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+433) 2 ?_ ?_ (b1 (7776*q+577) 2 ?_ ?_ (b1 (10368*q+769) 2 ?_ ?_ (b1 (13824*q+1025) 2 ?_ ?_ (b1 (9216*q+683) 1 ?_ ?_ (b1 (6144*q+455) 1 ?_ ?_ (b1 (4096*q+303) 1 ?_ ?_ (ih' (4096*q+303) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+217) 1 ?_ ?_ (ih' (2916*q+217) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+219) 1 ?_ ?_ (ih' (2916*q+219) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+441) 2 ?_ ?_ (b3 (3888*q+293) 1 ?_ ?_ (ih' (3888*q+293) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+221) 1 ?_ ?_ (ih' (2916*q+221) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+223) 1 ?_ ?_ (ih' (2916*q+223) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+449) 2 ?_ ?_ (b1 (3888*q+299) 1 ?_ ?_ (ih' (3888*q+299) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+225) 1 ?_ ?_ (ih' (2916*q+225) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+227) 1 ?_ ?_ (ih' (2916*q+227) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+457) 2 ?_ ?_ (b1 (7776*q+609) 2 ?_ ?_ (b3 (5184*q+405) 1 ?_ ?_ (b3 (3456*q+269) 1 ?_ ?_ (ih' (3456*q+269) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+229) 1 ?_ ?_ (ih' (2916*q+229) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+231) 1 ?_ ?_ (ih' (2916*q+231) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+465) 2 ?_ ?_ (b3 (3888*q+309) 1 ?_ ?_ (ih' (3888*q+309) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+233) 1 ?_ ?_ (ih' (2916*q+233) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+235) 1 ?_ ?_ (ih' (2916*q+235) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+473) 2 ?_ ?_ (b1 (3888*q+315) 1 ?_ ?_ (ih' (3888*q+315) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+237) 1 ?_ ?_ (ih' (2916*q+237) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+239) 1 ?_ ?_ (ih' (2916*q+239) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+241) 1 ?_ ?_ (ih' (2916*q+241) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+243) 1 ?_ ?_ (ih' (2916*q+243) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+489) 2 ?_ ?_ (b3 (3888*q+325) 1 ?_ ?_ (ih' (3888*q+325) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+245) 1 ?_ ?_ (ih' (2916*q+245) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+247) 1 ?_ ?_ (ih' (2916*q+247) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+497) 2 ?_ ?_ (b1 (3888*q+331) 1 ?_ ?_ (ih' (3888*q+331) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+249) 1 ?_ ?_ (ih' (2916*q+249) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+251) 1 ?_ ?_ (ih' (2916*q+251) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+253) 1 ?_ ?_ (ih' (2916*q+253) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+255) 1 ?_ ?_ (ih' (2916*q+255) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+513) 2 ?_ ?_ (b3 (3888*q+341) 1 ?_ ?_ (ih' (3888*q+341) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+257) 1 ?_ ?_ (ih' (2916*q+257) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+259) 1 ?_ ?_ (ih' (2916*q+259) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+521) 2 ?_ ?_ (b1 (3888*q+347) 1 ?_ ?_ (ih' (3888*q+347) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+261) 1 ?_ ?_ (ih' (2916*q+261) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+263) 1 ?_ ?_ (ih' (2916*q+263) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+529) 2 ?_ ?_ (b1 (7776*q+705) 2 ?_ ?_ (b3 (5184*q+469) 1 ?_ ?_ (b1 (6912*q+625) 2 ?_ ?_ (b1 (9216*q+833) 2 ?_ ?_ (b1 (6144*q+555) 1 ?_ ?_ (b3 (4096*q+369) 1 ?_ ?_ (ih' (4096*q+369) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+265) 1 ?_ ?_ (ih' (2916*q+265) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+267) 1 ?_ ?_ (ih' (2916*q+267) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+537) 2 ?_ ?_ (b3 (3888*q+357) 1 ?_ ?_ (ih' (3888*q+357) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+269) 1 ?_ ?_ (ih' (2916*q+269) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+271) 1 ?_ ?_ (ih' (2916*q+271) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+545) 2 ?_ ?_ (b1 (3888*q+363) 1 ?_ ?_ (ih' (3888*q+363) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+273) 1 ?_ ?_ (ih' (2916*q+273) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+275) 1 ?_ ?_ (ih' (2916*q+275) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+553) 2 ?_ ?_ (b1 (7776*q+737) 2 ?_ ?_ (b1 (5184*q+491) 1 ?_ ?_ (b1 (3456*q+327) 1 ?_ ?_ (ih' (3456*q+327) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+277) 1 ?_ ?_ (ih' (2916*q+277) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+279) 1 ?_ ?_ (ih' (2916*q+279) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+561) 2 ?_ ?_ (b3 (3888*q+373) 1 ?_ ?_ (ih' (3888*q+373) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+281) 1 ?_ ?_ (ih' (2916*q+281) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+283) 1 ?_ ?_ (ih' (2916*q+283) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+569) 2 ?_ ?_ (b1 (3888*q+379) 1 ?_ ?_ (ih' (3888*q+379) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+285) 1 ?_ ?_ (ih' (2916*q+285) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+287) 1 ?_ ?_ (ih' (2916*q+287) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+577) 2 ?_ ?_ (b1 (7776*q+769) 2 ?_ ?_ (b1 (10368*q+1025) 2 ?_ ?_ (b1 (6912*q+683) 1 ?_ ?_ (b1 (4608*q+455) 1 ?_ ?_ (b1 (3072*q+303) 1 ?_ ?_ (ih' (3072*q+303) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+289) 1 ?_ ?_ (ih' (2916*q+289) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+291) 1 ?_ ?_ (ih' (2916*q+291) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+585) 2 ?_ ?_ (b3 (3888*q+389) 1 ?_ ?_ (ih' (3888*q+389) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+293) 1 ?_ ?_ (ih' (2916*q+293) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+295) 1 ?_ ?_ (ih' (2916*q+295) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+593) 2 ?_ ?_ (b1 (3888*q+395) 1 ?_ ?_ (ih' (3888*q+395) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+297) 1 ?_ ?_ (ih' (2916*q+297) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+299) 1 ?_ ?_ (ih' (2916*q+299) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+601) 2 ?_ ?_ (b1 (7776*q+801) 2 ?_ ?_ (b3 (5184*q+533) 1 ?_ ?_ (b1 (3456*q+355) 1 ?_ ?_ (ih' (3456*q+355) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+301) 1 ?_ ?_ (ih' (2916*q+301) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+303) 1 ?_ ?_ (ih' (2916*q+303) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+609) 2 ?_ ?_ (b3 (3888*q+405) 1 ?_ ?_ (ih' (3888*q+405) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+305) 1 ?_ ?_ (ih' (2916*q+305) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+307) 1 ?_ ?_ (ih' (2916*q+307) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+617) 2 ?_ ?_ (b1 (3888*q+411) 1 ?_ ?_ (ih' (3888*q+411) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+309) 1 ?_ ?_ (ih' (2916*q+309) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+311) 1 ?_ ?_ (ih' (2916*q+311) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+625) 2 ?_ ?_ (b1 (7776*q+833) 2 ?_ ?_ (b1 (5184*q+555) 1 ?_ ?_ (b3 (3456*q+369) 1 ?_ ?_ (ih' (3456*q+369) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+313) 1 ?_ ?_ (ih' (2916*q+313) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+315) 1 ?_ ?_ (ih' (2916*q+315) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+633) 2 ?_ ?_ (b3 (3888*q+421) 1 ?_ ?_ (ih' (3888*q+421) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+317) 1 ?_ ?_ (ih' (2916*q+317) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+319) 1 ?_ ?_ (ih' (2916*q+319) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+641) 2 ?_ ?_ (b1 (3888*q+427) 1 ?_ ?_ (ih' (3888*q+427) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+321) 1 ?_ ?_ (ih' (2916*q+321) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+323) 1 ?_ ?_ (ih' (2916*q+323) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+325) 1 ?_ ?_ (ih' (2916*q+325) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+327) 1 ?_ ?_ (ih' (2916*q+327) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+657) 2 ?_ ?_ (b3 (3888*q+437) 1 ?_ ?_ (ih' (3888*q+437) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+329) 1 ?_ ?_ (ih' (2916*q+329) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+331) 1 ?_ ?_ (ih' (2916*q+331) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+665) 2 ?_ ?_ (b1 (3888*q+443) 1 ?_ ?_ (ih' (3888*q+443) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+333) 1 ?_ ?_ (ih' (2916*q+333) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+335) 1 ?_ ?_ (ih' (2916*q+335) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+673) 2 ?_ ?_ (b1 (7776*q+897) 2 ?_ ?_ (b3 (5184*q+597) 1 ?_ ?_ (b3 (3456*q+397) 1 ?_ ?_ (ih' (3456*q+397) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+337) 1 ?_ ?_ (ih' (2916*q+337) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+339) 1 ?_ ?_ (ih' (2916*q+339) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+681) 2 ?_ ?_ (b3 (3888*q+453) 1 ?_ ?_ (ih' (3888*q+453) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+341) 1 ?_ ?_ (ih' (2916*q+341) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+343) 1 ?_ ?_ (ih' (2916*q+343) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+689) 2 ?_ ?_ (b1 (3888*q+459) 1 ?_ ?_ (ih' (3888*q+459) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+345) 1 ?_ ?_ (ih' (2916*q+345) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+347) 1 ?_ ?_ (ih' (2916*q+347) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+697) 2 ?_ ?_ (b1 (7776*q+929) 2 ?_ ?_ (b1 (5184*q+619) 1 ?_ ?_ (b1 (6912*q+825) 2 ?_ ?_ (b3 (4608*q+549) 1 ?_ ?_ (b3 (3072*q+365) 1 ?_ ?_ (ih' (3072*q+365) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+349) 1 ?_ ?_ (ih' (2916*q+349) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+351) 1 ?_ ?_ (ih' (2916*q+351) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+705) 2 ?_ ?_ (b3 (3888*q+469) 1 ?_ ?_ (ih' (3888*q+469) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+353) 1 ?_ ?_ (ih' (2916*q+353) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+355) 1 ?_ ?_ (ih' (2916*q+355) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+713) 2 ?_ ?_ (b1 (3888*q+475) 1 ?_ ?_ (ih' (3888*q+475) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+357) 1 ?_ ?_ (ih' (2916*q+357) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+359) 1 ?_ ?_ (ih' (2916*q+359) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+361) 1 ?_ ?_ (ih' (2916*q+361) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+363) 1 ?_ ?_ (ih' (2916*q+363) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+729) 2 ?_ ?_ (b3 (3888*q+485) 1 ?_ ?_ (ih' (3888*q+485) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+365) 1 ?_ ?_ (ih' (2916*q+365) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+367) 1 ?_ ?_ (ih' (2916*q+367) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+737) 2 ?_ ?_ (b1 (3888*q+491) 1 ?_ ?_ (ih' (3888*q+491) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+369) 1 ?_ ?_ (ih' (2916*q+369) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+371) 1 ?_ ?_ (ih' (2916*q+371) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+745) 2 ?_ ?_ (b1 (7776*q+993) 2 ?_ ?_ (b3 (5184*q+661) 1 ?_ ?_ (b1 (6912*q+881) 2 ?_ ?_ (b1 (4608*q+587) 1 ?_ ?_ (b1 (3072*q+391) 1 ?_ ?_ (ih' (3072*q+391) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+373) 1 ?_ ?_ (ih' (2916*q+373) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+375) 1 ?_ ?_ (ih' (2916*q+375) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+753) 2 ?_ ?_ (b3 (3888*q+501) 1 ?_ ?_ (ih' (3888*q+501) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+377) 1 ?_ ?_ (ih' (2916*q+377) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+379) 1 ?_ ?_ (ih' (2916*q+379) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+761) 2 ?_ ?_ (b1 (3888*q+507) 1 ?_ ?_ (ih' (3888*q+507) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+381) 1 ?_ ?_ (ih' (2916*q+381) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+383) 1 ?_ ?_ (ih' (2916*q+383) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+769) 2 ?_ ?_ (b1 (7776*q+1025) 2 ?_ ?_ (b1 (5184*q+683) 1 ?_ ?_ (b1 (3456*q+455) 1 ?_ ?_ (ih' (3456*q+455) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+385) 1 ?_ ?_ (ih' (2916*q+385) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+387) 1 ?_ ?_ (ih' (2916*q+387) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+777) 2 ?_ ?_ (b3 (3888*q+517) 1 ?_ ?_ (ih' (3888*q+517) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+389) 1 ?_ ?_ (ih' (2916*q+389) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+391) 1 ?_ ?_ (ih' (2916*q+391) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+785) 2 ?_ ?_ (b1 (3888*q+523) 1 ?_ ?_ (ih' (3888*q+523) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+393) 1 ?_ ?_ (ih' (2916*q+393) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+395) 1 ?_ ?_ (ih' (2916*q+395) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+793) 2 ?_ ?_ (b1 (7776*q+1057) 2 ?_ ?_ (b1 (10368*q+1409) 2 ?_ ?_ (b1 (6912*q+939) 1 ?_ ?_ (b3 (4608*q+625) 1 ?_ ?_ (b1 (6144*q+833) 2 ?_ ?_ (b1 (4096*q+555) 1 ?_ ?_ (ih' (4096*q+555) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+397) 1 ?_ ?_ (ih' (2916*q+397) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+399) 1 ?_ ?_ (ih' (2916*q+399) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+801) 2 ?_ ?_ (b3 (3888*q+533) 1 ?_ ?_ (ih' (3888*q+533) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+401) 1 ?_ ?_ (ih' (2916*q+401) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+403) 1 ?_ ?_ (ih' (2916*q+403) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+809) 2 ?_ ?_ (b1 (3888*q+539) 1 ?_ ?_ (ih' (3888*q+539) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+405) 1 ?_ ?_ (ih' (2916*q+405) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+407) 1 ?_ ?_ (ih' (2916*q+407) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+817) 2 ?_ ?_ (b1 (7776*q+1089) 2 ?_ ?_ (b3 (5184*q+725) 1 ?_ ?_ (b1 (3456*q+483) 1 ?_ ?_ (ih' (3456*q+483) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+409) 1 ?_ ?_ (ih' (2916*q+409) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+411) 1 ?_ ?_ (ih' (2916*q+411) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+825) 2 ?_ ?_ (b3 (3888*q+549) 1 ?_ ?_ (ih' (3888*q+549) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+413) 1 ?_ ?_ (ih' (2916*q+413) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+415) 1 ?_ ?_ (ih' (2916*q+415) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+833) 2 ?_ ?_ (b1 (3888*q+555) 1 ?_ ?_ (ih' (3888*q+555) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+417) 1 ?_ ?_ (ih' (2916*q+417) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+419) 1 ?_ ?_ (ih' (2916*q+419) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+841) 2 ?_ ?_ (b1 (7776*q+1121) 2 ?_ ?_ (b1 (5184*q+747) 1 ?_ ?_ (b3 (3456*q+497) 1 ?_ ?_ (ih' (3456*q+497) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+421) 1 ?_ ?_ (ih' (2916*q+421) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+423) 1 ?_ ?_ (ih' (2916*q+423) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+849) 2 ?_ ?_ (b3 (3888*q+565) 1 ?_ ?_ (ih' (3888*q+565) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+425) 1 ?_ ?_ (ih' (2916*q+425) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+427) 1 ?_ ?_ (ih' (2916*q+427) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+857) 2 ?_ ?_ (b1 (3888*q+571) 1 ?_ ?_ (ih' (3888*q+571) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+429) 1 ?_ ?_ (ih' (2916*q+429) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+431) 1 ?_ ?_ (ih' (2916*q+431) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+865) 2 ?_ ?_ (b1 (7776*q+1153) 2 ?_ ?_ (b1 (10368*q+1537) 2 ?_ ?_ (b1 (13824*q+2049) 2 ?_ ?_ (b3 (9216*q+1365) 1 ?_ ?_ (b3 (6144*q+909) 1 ?_ ?_ (b3 (4096*q+605) 1 ?_ ?_ (ih' (4096*q+605) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+433) 1 ?_ ?_ (ih' (2916*q+433) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+435) 1 ?_ ?_ (ih' (2916*q+435) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+873) 2 ?_ ?_ (b3 (3888*q+581) 1 ?_ ?_ (ih' (3888*q+581) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+437) 1 ?_ ?_ (ih' (2916*q+437) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+439) 1 ?_ ?_ (ih' (2916*q+439) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+881) 2 ?_ ?_ (b1 (3888*q+587) 1 ?_ ?_ (ih' (3888*q+587) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+441) 1 ?_ ?_ (ih' (2916*q+441) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+443) 1 ?_ ?_ (ih' (2916*q+443) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+889) 2 ?_ ?_ (b1 (7776*q+1185) 2 ?_ ?_ (b3 (5184*q+789) 1 ?_ ?_ (b3 (3456*q+525) 1 ?_ ?_ (ih' (3456*q+525) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+445) 1 ?_ ?_ (ih' (2916*q+445) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+447) 1 ?_ ?_ (ih' (2916*q+447) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+897) 2 ?_ ?_ (b3 (3888*q+597) 1 ?_ ?_ (ih' (3888*q+597) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+449) 1 ?_ ?_ (ih' (2916*q+449) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+451) 1 ?_ ?_ (ih' (2916*q+451) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+905) 2 ?_ ?_ (b1 (3888*q+603) 1 ?_ ?_ (ih' (3888*q+603) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+453) 1 ?_ ?_ (ih' (2916*q+453) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+455) 1 ?_ ?_ (ih' (2916*q+455) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+457) 1 ?_ ?_ (ih' (2916*q+457) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+459) 1 ?_ ?_ (ih' (2916*q+459) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+921) 2 ?_ ?_ (b3 (3888*q+613) 1 ?_ ?_ (ih' (3888*q+613) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+461) 1 ?_ ?_ (ih' (2916*q+461) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+463) 1 ?_ ?_ (ih' (2916*q+463) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+929) 2 ?_ ?_ (b1 (3888*q+619) 1 ?_ ?_ (ih' (3888*q+619) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+465) 1 ?_ ?_ (ih' (2916*q+465) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+467) 1 ?_ ?_ (ih' (2916*q+467) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+469) 1 ?_ ?_ (ih' (2916*q+469) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+471) 1 ?_ ?_ (ih' (2916*q+471) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+945) 2 ?_ ?_ (b3 (3888*q+629) 1 ?_ ?_ (ih' (3888*q+629) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+473) 1 ?_ ?_ (ih' (2916*q+473) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+475) 1 ?_ ?_ (ih' (2916*q+475) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+953) 2 ?_ ?_ (b1 (3888*q+635) 1 ?_ ?_ (ih' (3888*q+635) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+477) 1 ?_ ?_ (ih' (2916*q+477) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+479) 1 ?_ ?_ (ih' (2916*q+479) ?_ ?_ ?_) <;> omega
+  · refine b1 (23328*q+3845) 4 ?_ ?_ (b1 (15552*q+2563) 1 ?_ ?_ (b1 (20736*q+3417) 2 ?_ ?_ (b3 (13824*q+2277) 1 ?_ ?_ (b3 (9216*q+1517) 1 ?_ ?_ (b1 (6144*q+1011) 1 ?_ ?_ (b3 (4096*q+673) 1 ?_ ?_ (ih' (4096*q+673) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+481) 1 ?_ ?_ (ih' (2916*q+481) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+483) 1 ?_ ?_ (ih' (2916*q+483) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+969) 2 ?_ ?_ (b3 (3888*q+645) 1 ?_ ?_ (ih' (3888*q+645) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+485) 1 ?_ ?_ (ih' (2916*q+485) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+487) 1 ?_ ?_ (ih' (2916*q+487) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+977) 2 ?_ ?_ (b1 (3888*q+651) 1 ?_ ?_ (ih' (3888*q+651) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+489) 1 ?_ ?_ (ih' (2916*q+489) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+491) 1 ?_ ?_ (ih' (2916*q+491) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+985) 2 ?_ ?_ (b1 (7776*q+1313) 2 ?_ ?_ (b1 (5184*q+875) 1 ?_ ?_ (b1 (3456*q+583) 1 ?_ ?_ (ih' (3456*q+583) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+493) 1 ?_ ?_ (ih' (2916*q+493) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+495) 1 ?_ ?_ (ih' (2916*q+495) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+993) 2 ?_ ?_ (b3 (3888*q+661) 1 ?_ ?_ (ih' (3888*q+661) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+497) 1 ?_ ?_ (ih' (2916*q+497) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+499) 1 ?_ ?_ (ih' (2916*q+499) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1001) 2 ?_ ?_ (b1 (3888*q+667) 1 ?_ ?_ (ih' (3888*q+667) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+501) 1 ?_ ?_ (ih' (2916*q+501) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+503) 1 ?_ ?_ (ih' (2916*q+503) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1009) 2 ?_ ?_ (b1 (7776*q+1345) 2 ?_ ?_ (b1 (10368*q+1793) 2 ?_ ?_ (b1 (6912*q+1195) 1 ?_ ?_ (b1 (9216*q+1593) 2 ?_ ?_ (b3 (6144*q+1061) 1 ?_ ?_ (b1 (4096*q+707) 1 ?_ ?_ (ih' (4096*q+707) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+505) 1 ?_ ?_ (ih' (2916*q+505) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+507) 1 ?_ ?_ (ih' (2916*q+507) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1017) 2 ?_ ?_ (b3 (3888*q+677) 1 ?_ ?_ (ih' (3888*q+677) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+509) 1 ?_ ?_ (ih' (2916*q+509) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+511) 1 ?_ ?_ (ih' (2916*q+511) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1025) 2 ?_ ?_ (b1 (3888*q+683) 1 ?_ ?_ (ih' (3888*q+683) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+513) 1 ?_ ?_ (ih' (2916*q+513) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+515) 1 ?_ ?_ (ih' (2916*q+515) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1033) 2 ?_ ?_ (b1 (7776*q+1377) 2 ?_ ?_ (b3 (5184*q+917) 1 ?_ ?_ (b1 (3456*q+611) 1 ?_ ?_ (ih' (3456*q+611) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+517) 1 ?_ ?_ (ih' (2916*q+517) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+519) 1 ?_ ?_ (ih' (2916*q+519) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1041) 2 ?_ ?_ (b3 (3888*q+693) 1 ?_ ?_ (ih' (3888*q+693) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+521) 1 ?_ ?_ (ih' (2916*q+521) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+523) 1 ?_ ?_ (ih' (2916*q+523) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1049) 2 ?_ ?_ (b1 (3888*q+699) 1 ?_ ?_ (ih' (3888*q+699) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+525) 1 ?_ ?_ (ih' (2916*q+525) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+527) 1 ?_ ?_ (ih' (2916*q+527) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1057) 2 ?_ ?_ (b1 (7776*q+1409) 2 ?_ ?_ (b1 (5184*q+939) 1 ?_ ?_ (b3 (3456*q+625) 1 ?_ ?_ (ih' (3456*q+625) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+529) 1 ?_ ?_ (ih' (2916*q+529) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+531) 1 ?_ ?_ (ih' (2916*q+531) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1065) 2 ?_ ?_ (b3 (3888*q+709) 1 ?_ ?_ (ih' (3888*q+709) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+533) 1 ?_ ?_ (ih' (2916*q+533) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+535) 1 ?_ ?_ (ih' (2916*q+535) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1073) 2 ?_ ?_ (b1 (3888*q+715) 1 ?_ ?_ (ih' (3888*q+715) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+537) 1 ?_ ?_ (ih' (2916*q+537) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+539) 1 ?_ ?_ (ih' (2916*q+539) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1081) 2 ?_ ?_ (b1 (7776*q+1441) 2 ?_ ?_ (b1 (10368*q+1921) 2 ?_ ?_ (b1 (13824*q+2561) 2 ?_ ?_ (b1 (9216*q+1707) 1 ?_ ?_ (b3 (6144*q+1137) 1 ?_ ?_ (b3 (4096*q+757) 1 ?_ ?_ (ih' (4096*q+757) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+541) 1 ?_ ?_ (ih' (2916*q+541) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+543) 1 ?_ ?_ (ih' (2916*q+543) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1089) 2 ?_ ?_ (b3 (3888*q+725) 1 ?_ ?_ (ih' (3888*q+725) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+545) 1 ?_ ?_ (ih' (2916*q+545) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+547) 1 ?_ ?_ (ih' (2916*q+547) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1097) 2 ?_ ?_ (b1 (3888*q+731) 1 ?_ ?_ (ih' (3888*q+731) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+549) 1 ?_ ?_ (ih' (2916*q+549) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+551) 1 ?_ ?_ (ih' (2916*q+551) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1105) 2 ?_ ?_ (b1 (7776*q+1473) 2 ?_ ?_ (b3 (5184*q+981) 1 ?_ ?_ (b3 (3456*q+653) 1 ?_ ?_ (ih' (3456*q+653) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+553) 1 ?_ ?_ (ih' (2916*q+553) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+555) 1 ?_ ?_ (ih' (2916*q+555) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1113) 2 ?_ ?_ (b3 (3888*q+741) 1 ?_ ?_ (ih' (3888*q+741) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+557) 1 ?_ ?_ (ih' (2916*q+557) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+559) 1 ?_ ?_ (ih' (2916*q+559) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1121) 2 ?_ ?_ (b1 (3888*q+747) 1 ?_ ?_ (ih' (3888*q+747) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+561) 1 ?_ ?_ (ih' (2916*q+561) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+563) 1 ?_ ?_ (ih' (2916*q+563) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1129) 2 ?_ ?_ (b1 (7776*q+1505) 2 ?_ ?_ (b1 (5184*q+1003) 1 ?_ ?_ (b1 (6912*q+1337) 2 ?_ ?_ (b1 (4608*q+891) 1 ?_ ?_ (b3 (3072*q+593) 1 ?_ ?_ (ih' (3072*q+593) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+565) 1 ?_ ?_ (ih' (2916*q+565) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+567) 1 ?_ ?_ (ih' (2916*q+567) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1137) 2 ?_ ?_ (b3 (3888*q+757) 1 ?_ ?_ (ih' (3888*q+757) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+569) 1 ?_ ?_ (ih' (2916*q+569) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+571) 1 ?_ ?_ (ih' (2916*q+571) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1145) 2 ?_ ?_ (b1 (3888*q+763) 1 ?_ ?_ (ih' (3888*q+763) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+573) 1 ?_ ?_ (ih' (2916*q+573) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+575) 1 ?_ ?_ (ih' (2916*q+575) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1153) 2 ?_ ?_ (b1 (7776*q+1537) 2 ?_ ?_ (b1 (10368*q+2049) 2 ?_ ?_ (b3 (6912*q+1365) 1 ?_ ?_ (b3 (4608*q+909) 1 ?_ ?_ (b3 (3072*q+605) 1 ?_ ?_ (ih' (3072*q+605) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+577) 1 ?_ ?_ (ih' (2916*q+577) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+579) 1 ?_ ?_ (ih' (2916*q+579) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1161) 2 ?_ ?_ (b3 (3888*q+773) 1 ?_ ?_ (ih' (3888*q+773) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+581) 1 ?_ ?_ (ih' (2916*q+581) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+583) 1 ?_ ?_ (ih' (2916*q+583) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1169) 2 ?_ ?_ (b1 (3888*q+779) 1 ?_ ?_ (ih' (3888*q+779) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+585) 1 ?_ ?_ (ih' (2916*q+585) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+587) 1 ?_ ?_ (ih' (2916*q+587) ?_ ?_ ?_) <;> omega
+  · refine b1 (23328*q+4709) 4 ?_ ?_ (b1 (15552*q+3139) 1 ?_ ?_ (b1 (20736*q+4185) 2 ?_ ?_ (b3 (13824*q+2789) 1 ?_ ?_ (b1 (9216*q+1859) 1 ?_ ?_ (b1 (6144*q+1239) 1 ?_ ?_ (b3 (4096*q+825) 1 ?_ ?_ (ih' (4096*q+825) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+589) 1 ?_ ?_ (ih' (2916*q+589) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+591) 1 ?_ ?_ (ih' (2916*q+591) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1185) 2 ?_ ?_ (b3 (3888*q+789) 1 ?_ ?_ (ih' (3888*q+789) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+593) 1 ?_ ?_ (ih' (2916*q+593) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+595) 1 ?_ ?_ (ih' (2916*q+595) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1193) 2 ?_ ?_ (b1 (3888*q+795) 1 ?_ ?_ (ih' (3888*q+795) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+597) 1 ?_ ?_ (ih' (2916*q+597) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+599) 1 ?_ ?_ (ih' (2916*q+599) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1201) 2 ?_ ?_ (b1 (7776*q+1601) 2 ?_ ?_ (b1 (5184*q+1067) 1 ?_ ?_ (b1 (3456*q+711) 1 ?_ ?_ (ih' (3456*q+711) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+601) 1 ?_ ?_ (ih' (2916*q+601) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+603) 1 ?_ ?_ (ih' (2916*q+603) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1209) 2 ?_ ?_ (b3 (3888*q+805) 1 ?_ ?_ (ih' (3888*q+805) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+605) 1 ?_ ?_ (ih' (2916*q+605) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+607) 1 ?_ ?_ (ih' (2916*q+607) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1217) 2 ?_ ?_ (b1 (3888*q+811) 1 ?_ ?_ (ih' (3888*q+811) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+609) 1 ?_ ?_ (ih' (2916*q+609) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+611) 1 ?_ ?_ (ih' (2916*q+611) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1225) 2 ?_ ?_ (b1 (7776*q+1633) 2 ?_ ?_ (b1 (10368*q+2177) 2 ?_ ?_ (b1 (6912*q+1451) 1 ?_ ?_ (b1 (4608*q+967) 1 ?_ ?_ (b1 (6144*q+1289) 2 ?_ ?_ (b1 (4096*q+859) 1 ?_ ?_ (ih' (4096*q+859) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+613) 1 ?_ ?_ (ih' (2916*q+613) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+615) 1 ?_ ?_ (ih' (2916*q+615) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1233) 2 ?_ ?_ (b3 (3888*q+821) 1 ?_ ?_ (ih' (3888*q+821) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+617) 1 ?_ ?_ (ih' (2916*q+617) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+619) 1 ?_ ?_ (ih' (2916*q+619) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1241) 2 ?_ ?_ (b1 (3888*q+827) 1 ?_ ?_ (ih' (3888*q+827) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+621) 1 ?_ ?_ (ih' (2916*q+621) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+623) 1 ?_ ?_ (ih' (2916*q+623) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1249) 2 ?_ ?_ (b1 (7776*q+1665) 2 ?_ ?_ (b3 (5184*q+1109) 1 ?_ ?_ (b1 (3456*q+739) 1 ?_ ?_ (ih' (3456*q+739) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+625) 1 ?_ ?_ (ih' (2916*q+625) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+627) 1 ?_ ?_ (ih' (2916*q+627) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1257) 2 ?_ ?_ (b3 (3888*q+837) 1 ?_ ?_ (ih' (3888*q+837) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+629) 1 ?_ ?_ (ih' (2916*q+629) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+631) 1 ?_ ?_ (ih' (2916*q+631) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1265) 2 ?_ ?_ (b1 (3888*q+843) 1 ?_ ?_ (ih' (3888*q+843) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+633) 1 ?_ ?_ (ih' (2916*q+633) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+635) 1 ?_ ?_ (ih' (2916*q+635) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1273) 2 ?_ ?_ (b1 (7776*q+1697) 2 ?_ ?_ (b1 (5184*q+1131) 1 ?_ ?_ (b3 (3456*q+753) 1 ?_ ?_ (ih' (3456*q+753) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+637) 1 ?_ ?_ (ih' (2916*q+637) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+639) 1 ?_ ?_ (ih' (2916*q+639) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1281) 2 ?_ ?_ (b3 (3888*q+853) 1 ?_ ?_ (ih' (3888*q+853) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+641) 1 ?_ ?_ (ih' (2916*q+641) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+643) 1 ?_ ?_ (ih' (2916*q+643) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1289) 2 ?_ ?_ (b1 (3888*q+859) 1 ?_ ?_ (ih' (3888*q+859) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+645) 1 ?_ ?_ (ih' (2916*q+645) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+647) 1 ?_ ?_ (ih' (2916*q+647) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+649) 1 ?_ ?_ (ih' (2916*q+649) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+651) 1 ?_ ?_ (ih' (2916*q+651) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1305) 2 ?_ ?_ (b3 (3888*q+869) 1 ?_ ?_ (ih' (3888*q+869) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+653) 1 ?_ ?_ (ih' (2916*q+653) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+655) 1 ?_ ?_ (ih' (2916*q+655) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1313) 2 ?_ ?_ (b1 (3888*q+875) 1 ?_ ?_ (ih' (3888*q+875) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+657) 1 ?_ ?_ (ih' (2916*q+657) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+659) 1 ?_ ?_ (ih' (2916*q+659) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1321) 2 ?_ ?_ (b1 (7776*q+1761) 2 ?_ ?_ (b3 (5184*q+1173) 1 ?_ ?_ (b3 (3456*q+781) 1 ?_ ?_ (ih' (3456*q+781) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+661) 1 ?_ ?_ (ih' (2916*q+661) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+663) 1 ?_ ?_ (ih' (2916*q+663) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1329) 2 ?_ ?_ (b3 (3888*q+885) 1 ?_ ?_ (ih' (3888*q+885) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+665) 1 ?_ ?_ (ih' (2916*q+665) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+667) 1 ?_ ?_ (ih' (2916*q+667) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1337) 2 ?_ ?_ (b1 (3888*q+891) 1 ?_ ?_ (ih' (3888*q+891) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+669) 1 ?_ ?_ (ih' (2916*q+669) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+671) 1 ?_ ?_ (ih' (2916*q+671) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1345) 2 ?_ ?_ (b1 (7776*q+1793) 2 ?_ ?_ (b1 (5184*q+1195) 1 ?_ ?_ (b1 (6912*q+1593) 2 ?_ ?_ (b3 (4608*q+1061) 1 ?_ ?_ (b1 (3072*q+707) 1 ?_ ?_ (ih' (3072*q+707) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+673) 1 ?_ ?_ (ih' (2916*q+673) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+675) 1 ?_ ?_ (ih' (2916*q+675) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1353) 2 ?_ ?_ (b3 (3888*q+901) 1 ?_ ?_ (ih' (3888*q+901) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+677) 1 ?_ ?_ (ih' (2916*q+677) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+679) 1 ?_ ?_ (ih' (2916*q+679) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1361) 2 ?_ ?_ (b1 (3888*q+907) 1 ?_ ?_ (ih' (3888*q+907) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+681) 1 ?_ ?_ (ih' (2916*q+681) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+683) 1 ?_ ?_ (ih' (2916*q+683) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+685) 1 ?_ ?_ (ih' (2916*q+685) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+687) 1 ?_ ?_ (ih' (2916*q+687) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1377) 2 ?_ ?_ (b3 (3888*q+917) 1 ?_ ?_ (ih' (3888*q+917) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+689) 1 ?_ ?_ (ih' (2916*q+689) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+691) 1 ?_ ?_ (ih' (2916*q+691) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1385) 2 ?_ ?_ (b1 (3888*q+923) 1 ?_ ?_ (ih' (3888*q+923) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+693) 1 ?_ ?_ (ih' (2916*q+693) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+695) 1 ?_ ?_ (ih' (2916*q+695) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+697) 1 ?_ ?_ (ih' (2916*q+697) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+699) 1 ?_ ?_ (ih' (2916*q+699) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1401) 2 ?_ ?_ (b3 (3888*q+933) 1 ?_ ?_ (ih' (3888*q+933) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+701) 1 ?_ ?_ (ih' (2916*q+701) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+703) 1 ?_ ?_ (ih' (2916*q+703) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1409) 2 ?_ ?_ (b1 (3888*q+939) 1 ?_ ?_ (ih' (3888*q+939) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+705) 1 ?_ ?_ (ih' (2916*q+705) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+707) 1 ?_ ?_ (ih' (2916*q+707) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1417) 2 ?_ ?_ (b1 (7776*q+1889) 2 ?_ ?_ (b1 (5184*q+1259) 1 ?_ ?_ (b1 (3456*q+839) 1 ?_ ?_ (ih' (3456*q+839) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+709) 1 ?_ ?_ (ih' (2916*q+709) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+711) 1 ?_ ?_ (ih' (2916*q+711) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1425) 2 ?_ ?_ (b3 (3888*q+949) 1 ?_ ?_ (ih' (3888*q+949) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+713) 1 ?_ ?_ (ih' (2916*q+713) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+715) 1 ?_ ?_ (ih' (2916*q+715) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1433) 2 ?_ ?_ (b1 (3888*q+955) 1 ?_ ?_ (ih' (3888*q+955) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+717) 1 ?_ ?_ (ih' (2916*q+717) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+719) 1 ?_ ?_ (ih' (2916*q+719) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1441) 2 ?_ ?_ (b1 (7776*q+1921) 2 ?_ ?_ (b1 (10368*q+2561) 2 ?_ ?_ (b1 (6912*q+1707) 1 ?_ ?_ (b3 (4608*q+1137) 1 ?_ ?_ (b3 (3072*q+757) 1 ?_ ?_ (ih' (3072*q+757) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+721) 1 ?_ ?_ (ih' (2916*q+721) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+723) 1 ?_ ?_ (ih' (2916*q+723) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1449) 2 ?_ ?_ (b3 (3888*q+965) 1 ?_ ?_ (ih' (3888*q+965) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+725) 1 ?_ ?_ (ih' (2916*q+725) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+727) 1 ?_ ?_ (ih' (2916*q+727) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1457) 2 ?_ ?_ (b1 (3888*q+971) 1 ?_ ?_ (ih' (3888*q+971) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+729) 1 ?_ ?_ (ih' (2916*q+729) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+731) 1 ?_ ?_ (ih' (2916*q+731) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1465) 2 ?_ ?_ (b1 (7776*q+1953) 2 ?_ ?_ (b3 (5184*q+1301) 1 ?_ ?_ (b1 (3456*q+867) 1 ?_ ?_ (ih' (3456*q+867) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+733) 1 ?_ ?_ (ih' (2916*q+733) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+735) 1 ?_ ?_ (ih' (2916*q+735) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1473) 2 ?_ ?_ (b3 (3888*q+981) 1 ?_ ?_ (ih' (3888*q+981) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+737) 1 ?_ ?_ (ih' (2916*q+737) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+739) 1 ?_ ?_ (ih' (2916*q+739) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1481) 2 ?_ ?_ (b1 (3888*q+987) 1 ?_ ?_ (ih' (3888*q+987) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+741) 1 ?_ ?_ (ih' (2916*q+741) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+743) 1 ?_ ?_ (ih' (2916*q+743) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1489) 2 ?_ ?_ (b1 (7776*q+1985) 2 ?_ ?_ (b1 (5184*q+1323) 1 ?_ ?_ (b3 (3456*q+881) 1 ?_ ?_ (ih' (3456*q+881) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+745) 1 ?_ ?_ (ih' (2916*q+745) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+747) 1 ?_ ?_ (ih' (2916*q+747) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1497) 2 ?_ ?_ (b3 (3888*q+997) 1 ?_ ?_ (ih' (3888*q+997) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+749) 1 ?_ ?_ (ih' (2916*q+749) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+751) 1 ?_ ?_ (ih' (2916*q+751) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1505) 2 ?_ ?_ (b1 (3888*q+1003) 1 ?_ ?_ (ih' (3888*q+1003) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+753) 1 ?_ ?_ (ih' (2916*q+753) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+755) 1 ?_ ?_ (ih' (2916*q+755) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+757) 1 ?_ ?_ (ih' (2916*q+757) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+759) 1 ?_ ?_ (ih' (2916*q+759) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1521) 2 ?_ ?_ (b3 (3888*q+1013) 1 ?_ ?_ (ih' (3888*q+1013) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+761) 1 ?_ ?_ (ih' (2916*q+761) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+763) 1 ?_ ?_ (ih' (2916*q+763) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1529) 2 ?_ ?_ (b1 (3888*q+1019) 1 ?_ ?_ (ih' (3888*q+1019) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+765) 1 ?_ ?_ (ih' (2916*q+765) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+767) 1 ?_ ?_ (ih' (2916*q+767) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1537) 2 ?_ ?_ (b1 (7776*q+2049) 2 ?_ ?_ (b3 (5184*q+1365) 1 ?_ ?_ (b3 (3456*q+909) 1 ?_ ?_ (ih' (3456*q+909) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+769) 1 ?_ ?_ (ih' (2916*q+769) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+771) 1 ?_ ?_ (ih' (2916*q+771) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1545) 2 ?_ ?_ (b3 (3888*q+1029) 1 ?_ ?_ (ih' (3888*q+1029) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+773) 1 ?_ ?_ (ih' (2916*q+773) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+775) 1 ?_ ?_ (ih' (2916*q+775) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1553) 2 ?_ ?_ (b1 (3888*q+1035) 1 ?_ ?_ (ih' (3888*q+1035) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+777) 1 ?_ ?_ (ih' (2916*q+777) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+779) 1 ?_ ?_ (ih' (2916*q+779) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1561) 2 ?_ ?_ (b1 (7776*q+2081) 2 ?_ ?_ (b1 (5184*q+1387) 1 ?_ ?_ (b1 (6912*q+1849) 2 ?_ ?_ (b1 (9216*q+2465) 2 ?_ ?_ (b1 (6144*q+1643) 1 ?_ ?_ (b1 (4096*q+1095) 1 ?_ ?_ (ih' (4096*q+1095) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+781) 1 ?_ ?_ (ih' (2916*q+781) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+783) 1 ?_ ?_ (ih' (2916*q+783) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1569) 2 ?_ ?_ (b3 (3888*q+1045) 1 ?_ ?_ (ih' (3888*q+1045) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+785) 1 ?_ ?_ (ih' (2916*q+785) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+787) 1 ?_ ?_ (ih' (2916*q+787) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1577) 2 ?_ ?_ (b1 (3888*q+1051) 1 ?_ ?_ (ih' (3888*q+1051) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+789) 1 ?_ ?_ (ih' (2916*q+789) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+791) 1 ?_ ?_ (ih' (2916*q+791) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1585) 2 ?_ ?_ (b1 (7776*q+2113) 2 ?_ ?_ (b1 (10368*q+2817) 2 ?_ ?_ (b3 (6912*q+1877) 1 ?_ ?_ (b1 (4608*q+1251) 1 ?_ ?_ (b3 (3072*q+833) 1 ?_ ?_ (ih' (3072*q+833) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+793) 1 ?_ ?_ (ih' (2916*q+793) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+795) 1 ?_ ?_ (ih' (2916*q+795) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1593) 2 ?_ ?_ (b3 (3888*q+1061) 1 ?_ ?_ (ih' (3888*q+1061) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+797) 1 ?_ ?_ (ih' (2916*q+797) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+799) 1 ?_ ?_ (ih' (2916*q+799) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1601) 2 ?_ ?_ (b1 (3888*q+1067) 1 ?_ ?_ (ih' (3888*q+1067) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+801) 1 ?_ ?_ (ih' (2916*q+801) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+803) 1 ?_ ?_ (ih' (2916*q+803) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1609) 2 ?_ ?_ (b1 (7776*q+2145) 2 ?_ ?_ (b3 (5184*q+1429) 1 ?_ ?_ (b1 (6912*q+1905) 2 ?_ ?_ (b3 (4608*q+1269) 1 ?_ ?_ (b3 (3072*q+845) 1 ?_ ?_ (ih' (3072*q+845) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+805) 1 ?_ ?_ (ih' (2916*q+805) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+807) 1 ?_ ?_ (ih' (2916*q+807) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1617) 2 ?_ ?_ (b3 (3888*q+1077) 1 ?_ ?_ (ih' (3888*q+1077) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+809) 1 ?_ ?_ (ih' (2916*q+809) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+811) 1 ?_ ?_ (ih' (2916*q+811) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1625) 2 ?_ ?_ (b1 (3888*q+1083) 1 ?_ ?_ (ih' (3888*q+1083) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+813) 1 ?_ ?_ (ih' (2916*q+813) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+815) 1 ?_ ?_ (ih' (2916*q+815) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1633) 2 ?_ ?_ (b1 (7776*q+2177) 2 ?_ ?_ (b1 (5184*q+1451) 1 ?_ ?_ (b1 (3456*q+967) 1 ?_ ?_ (ih' (3456*q+967) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+817) 1 ?_ ?_ (ih' (2916*q+817) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+819) 1 ?_ ?_ (ih' (2916*q+819) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1641) 2 ?_ ?_ (b3 (3888*q+1093) 1 ?_ ?_ (ih' (3888*q+1093) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+821) 1 ?_ ?_ (ih' (2916*q+821) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+823) 1 ?_ ?_ (ih' (2916*q+823) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1649) 2 ?_ ?_ (b1 (3888*q+1099) 1 ?_ ?_ (ih' (3888*q+1099) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+825) 1 ?_ ?_ (ih' (2916*q+825) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+827) 1 ?_ ?_ (ih' (2916*q+827) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+829) 1 ?_ ?_ (ih' (2916*q+829) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+831) 1 ?_ ?_ (ih' (2916*q+831) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1665) 2 ?_ ?_ (b3 (3888*q+1109) 1 ?_ ?_ (ih' (3888*q+1109) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+833) 1 ?_ ?_ (ih' (2916*q+833) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+835) 1 ?_ ?_ (ih' (2916*q+835) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1673) 2 ?_ ?_ (b1 (3888*q+1115) 1 ?_ ?_ (ih' (3888*q+1115) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+837) 1 ?_ ?_ (ih' (2916*q+837) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+839) 1 ?_ ?_ (ih' (2916*q+839) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1681) 2 ?_ ?_ (b1 (7776*q+2241) 2 ?_ ?_ (b3 (5184*q+1493) 1 ?_ ?_ (b1 (3456*q+995) 1 ?_ ?_ (ih' (3456*q+995) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+841) 1 ?_ ?_ (ih' (2916*q+841) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+843) 1 ?_ ?_ (ih' (2916*q+843) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1689) 2 ?_ ?_ (b3 (3888*q+1125) 1 ?_ ?_ (ih' (3888*q+1125) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+845) 1 ?_ ?_ (ih' (2916*q+845) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+847) 1 ?_ ?_ (ih' (2916*q+847) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1697) 2 ?_ ?_ (b1 (3888*q+1131) 1 ?_ ?_ (ih' (3888*q+1131) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+849) 1 ?_ ?_ (ih' (2916*q+849) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+851) 1 ?_ ?_ (ih' (2916*q+851) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1705) 2 ?_ ?_ (b1 (7776*q+2273) 2 ?_ ?_ (b1 (5184*q+1515) 1 ?_ ?_ (b3 (3456*q+1009) 1 ?_ ?_ (ih' (3456*q+1009) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+853) 1 ?_ ?_ (ih' (2916*q+853) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+855) 1 ?_ ?_ (ih' (2916*q+855) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1713) 2 ?_ ?_ (b3 (3888*q+1141) 1 ?_ ?_ (ih' (3888*q+1141) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+857) 1 ?_ ?_ (ih' (2916*q+857) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+859) 1 ?_ ?_ (ih' (2916*q+859) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1721) 2 ?_ ?_ (b1 (3888*q+1147) 1 ?_ ?_ (ih' (3888*q+1147) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+861) 1 ?_ ?_ (ih' (2916*q+861) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+863) 1 ?_ ?_ (ih' (2916*q+863) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+865) 1 ?_ ?_ (ih' (2916*q+865) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+867) 1 ?_ ?_ (ih' (2916*q+867) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1737) 2 ?_ ?_ (b3 (3888*q+1157) 1 ?_ ?_ (ih' (3888*q+1157) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+869) 1 ?_ ?_ (ih' (2916*q+869) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+871) 1 ?_ ?_ (ih' (2916*q+871) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1745) 2 ?_ ?_ (b1 (3888*q+1163) 1 ?_ ?_ (ih' (3888*q+1163) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+873) 1 ?_ ?_ (ih' (2916*q+873) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+875) 1 ?_ ?_ (ih' (2916*q+875) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1753) 2 ?_ ?_ (b1 (7776*q+2337) 2 ?_ ?_ (b3 (5184*q+1557) 1 ?_ ?_ (b3 (3456*q+1037) 1 ?_ ?_ (ih' (3456*q+1037) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+877) 1 ?_ ?_ (ih' (2916*q+877) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+879) 1 ?_ ?_ (ih' (2916*q+879) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1761) 2 ?_ ?_ (b3 (3888*q+1173) 1 ?_ ?_ (ih' (3888*q+1173) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+881) 1 ?_ ?_ (ih' (2916*q+881) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+883) 1 ?_ ?_ (ih' (2916*q+883) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1769) 2 ?_ ?_ (b1 (3888*q+1179) 1 ?_ ?_ (ih' (3888*q+1179) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+885) 1 ?_ ?_ (ih' (2916*q+885) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+887) 1 ?_ ?_ (ih' (2916*q+887) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1777) 2 ?_ ?_ (b1 (7776*q+2369) 2 ?_ ?_ (b1 (5184*q+1579) 1 ?_ ?_ (b1 (6912*q+2105) 2 ?_ ?_ (b1 (4608*q+1403) 1 ?_ ?_ (b1 (3072*q+935) 1 ?_ ?_ (ih' (3072*q+935) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+889) 1 ?_ ?_ (ih' (2916*q+889) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+891) 1 ?_ ?_ (ih' (2916*q+891) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1785) 2 ?_ ?_ (b3 (3888*q+1189) 1 ?_ ?_ (ih' (3888*q+1189) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+893) 1 ?_ ?_ (ih' (2916*q+893) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+895) 1 ?_ ?_ (ih' (2916*q+895) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1793) 2 ?_ ?_ (b1 (3888*q+1195) 1 ?_ ?_ (ih' (3888*q+1195) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+897) 1 ?_ ?_ (ih' (2916*q+897) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+899) 1 ?_ ?_ (ih' (2916*q+899) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1801) 2 ?_ ?_ (b1 (7776*q+2401) 2 ?_ ?_ (b1 (10368*q+3201) 2 ?_ ?_ (b3 (6912*q+2133) 1 ?_ ?_ (b3 (4608*q+1421) 1 ?_ ?_ (b1 (3072*q+947) 1 ?_ ?_ (ih' (3072*q+947) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+901) 1 ?_ ?_ (ih' (2916*q+901) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+903) 1 ?_ ?_ (ih' (2916*q+903) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1809) 2 ?_ ?_ (b3 (3888*q+1205) 1 ?_ ?_ (ih' (3888*q+1205) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+905) 1 ?_ ?_ (ih' (2916*q+905) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+907) 1 ?_ ?_ (ih' (2916*q+907) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1817) 2 ?_ ?_ (b1 (3888*q+1211) 1 ?_ ?_ (ih' (3888*q+1211) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+909) 1 ?_ ?_ (ih' (2916*q+909) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+911) 1 ?_ ?_ (ih' (2916*q+911) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+913) 1 ?_ ?_ (ih' (2916*q+913) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+915) 1 ?_ ?_ (ih' (2916*q+915) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1833) 2 ?_ ?_ (b3 (3888*q+1221) 1 ?_ ?_ (ih' (3888*q+1221) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+917) 1 ?_ ?_ (ih' (2916*q+917) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+919) 1 ?_ ?_ (ih' (2916*q+919) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1841) 2 ?_ ?_ (b1 (3888*q+1227) 1 ?_ ?_ (ih' (3888*q+1227) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+921) 1 ?_ ?_ (ih' (2916*q+921) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+923) 1 ?_ ?_ (ih' (2916*q+923) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1849) 2 ?_ ?_ (b1 (7776*q+2465) 2 ?_ ?_ (b1 (5184*q+1643) 1 ?_ ?_ (b1 (3456*q+1095) 1 ?_ ?_ (ih' (3456*q+1095) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+925) 1 ?_ ?_ (ih' (2916*q+925) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+927) 1 ?_ ?_ (ih' (2916*q+927) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1857) 2 ?_ ?_ (b3 (3888*q+1237) 1 ?_ ?_ (ih' (3888*q+1237) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+929) 1 ?_ ?_ (ih' (2916*q+929) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+931) 1 ?_ ?_ (ih' (2916*q+931) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1865) 2 ?_ ?_ (b1 (3888*q+1243) 1 ?_ ?_ (ih' (3888*q+1243) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+933) 1 ?_ ?_ (ih' (2916*q+933) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+935) 1 ?_ ?_ (ih' (2916*q+935) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1873) 2 ?_ ?_ (b1 (7776*q+2497) 2 ?_ ?_ (b1 (10368*q+3329) 2 ?_ ?_ (b1 (6912*q+2219) 1 ?_ ?_ (b1 (4608*q+1479) 1 ?_ ?_ (b3 (3072*q+985) 1 ?_ ?_ (ih' (3072*q+985) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+937) 1 ?_ ?_ (ih' (2916*q+937) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+939) 1 ?_ ?_ (ih' (2916*q+939) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1881) 2 ?_ ?_ (b3 (3888*q+1253) 1 ?_ ?_ (ih' (3888*q+1253) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+941) 1 ?_ ?_ (ih' (2916*q+941) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+943) 1 ?_ ?_ (ih' (2916*q+943) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1889) 2 ?_ ?_ (b1 (3888*q+1259) 1 ?_ ?_ (ih' (3888*q+1259) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+945) 1 ?_ ?_ (ih' (2916*q+945) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+947) 1 ?_ ?_ (ih' (2916*q+947) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1897) 2 ?_ ?_ (b1 (7776*q+2529) 2 ?_ ?_ (b3 (5184*q+1685) 1 ?_ ?_ (b1 (3456*q+1123) 1 ?_ ?_ (ih' (3456*q+1123) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+949) 1 ?_ ?_ (ih' (2916*q+949) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+951) 1 ?_ ?_ (ih' (2916*q+951) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1905) 2 ?_ ?_ (b3 (3888*q+1269) 1 ?_ ?_ (ih' (3888*q+1269) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+953) 1 ?_ ?_ (ih' (2916*q+953) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+955) 1 ?_ ?_ (ih' (2916*q+955) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1913) 2 ?_ ?_ (b1 (3888*q+1275) 1 ?_ ?_ (ih' (3888*q+1275) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+957) 1 ?_ ?_ (ih' (2916*q+957) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+959) 1 ?_ ?_ (ih' (2916*q+959) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1921) 2 ?_ ?_ (b1 (7776*q+2561) 2 ?_ ?_ (b1 (5184*q+1707) 1 ?_ ?_ (b3 (3456*q+1137) 1 ?_ ?_ (ih' (3456*q+1137) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+961) 1 ?_ ?_ (ih' (2916*q+961) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+963) 1 ?_ ?_ (ih' (2916*q+963) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1929) 2 ?_ ?_ (b3 (3888*q+1285) 1 ?_ ?_ (ih' (3888*q+1285) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+965) 1 ?_ ?_ (ih' (2916*q+965) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+967) 1 ?_ ?_ (ih' (2916*q+967) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1937) 2 ?_ ?_ (b1 (3888*q+1291) 1 ?_ ?_ (ih' (3888*q+1291) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+969) 1 ?_ ?_ (ih' (2916*q+969) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+971) 1 ?_ ?_ (ih' (2916*q+971) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+973) 1 ?_ ?_ (ih' (2916*q+973) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+975) 1 ?_ ?_ (ih' (2916*q+975) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1953) 2 ?_ ?_ (b3 (3888*q+1301) 1 ?_ ?_ (ih' (3888*q+1301) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+977) 1 ?_ ?_ (ih' (2916*q+977) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+979) 1 ?_ ?_ (ih' (2916*q+979) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1961) 2 ?_ ?_ (b1 (3888*q+1307) 1 ?_ ?_ (ih' (3888*q+1307) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+981) 1 ?_ ?_ (ih' (2916*q+981) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+983) 1 ?_ ?_ (ih' (2916*q+983) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1969) 2 ?_ ?_ (b1 (7776*q+2625) 2 ?_ ?_ (b3 (5184*q+1749) 1 ?_ ?_ (b3 (3456*q+1165) 1 ?_ ?_ (ih' (3456*q+1165) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+985) 1 ?_ ?_ (ih' (2916*q+985) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+987) 1 ?_ ?_ (ih' (2916*q+987) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1977) 2 ?_ ?_ (b3 (3888*q+1317) 1 ?_ ?_ (ih' (3888*q+1317) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+989) 1 ?_ ?_ (ih' (2916*q+989) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+991) 1 ?_ ?_ (ih' (2916*q+991) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1985) 2 ?_ ?_ (b1 (3888*q+1323) 1 ?_ ?_ (ih' (3888*q+1323) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+993) 1 ?_ ?_ (ih' (2916*q+993) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+995) 1 ?_ ?_ (ih' (2916*q+995) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+1993) 2 ?_ ?_ (b1 (7776*q+2657) 2 ?_ ?_ (b1 (5184*q+1771) 1 ?_ ?_ (b1 (6912*q+2361) 2 ?_ ?_ (b3 (4608*q+1573) 1 ?_ ?_ (b1 (6144*q+2097) 2 ?_ ?_ (b3 (4096*q+1397) 1 ?_ ?_ (ih' (4096*q+1397) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+997) 1 ?_ ?_ (ih' (2916*q+997) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+999) 1 ?_ ?_ (ih' (2916*q+999) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2001) 2 ?_ ?_ (b3 (3888*q+1333) 1 ?_ ?_ (ih' (3888*q+1333) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1001) 1 ?_ ?_ (ih' (2916*q+1001) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1003) 1 ?_ ?_ (ih' (2916*q+1003) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2009) 2 ?_ ?_ (b1 (3888*q+1339) 1 ?_ ?_ (ih' (3888*q+1339) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1005) 1 ?_ ?_ (ih' (2916*q+1005) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1007) 1 ?_ ?_ (ih' (2916*q+1007) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2017) 2 ?_ ?_ (b1 (7776*q+2689) 2 ?_ ?_ (b1 (10368*q+3585) 2 ?_ ?_ (b3 (6912*q+2389) 1 ?_ ?_ (b1 (9216*q+3185) 2 ?_ ?_ (b1 (6144*q+2123) 1 ?_ ?_ (b1 (4096*q+1415) 1 ?_ ?_ (ih' (4096*q+1415) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1009) 1 ?_ ?_ (ih' (2916*q+1009) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1011) 1 ?_ ?_ (ih' (2916*q+1011) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2025) 2 ?_ ?_ (b3 (3888*q+1349) 1 ?_ ?_ (ih' (3888*q+1349) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1013) 1 ?_ ?_ (ih' (2916*q+1013) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1015) 1 ?_ ?_ (ih' (2916*q+1015) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2033) 2 ?_ ?_ (b1 (3888*q+1355) 1 ?_ ?_ (ih' (3888*q+1355) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1017) 1 ?_ ?_ (ih' (2916*q+1017) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1019) 1 ?_ ?_ (ih' (2916*q+1019) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2041) 2 ?_ ?_ (b1 (7776*q+2721) 2 ?_ ?_ (b3 (5184*q+1813) 1 ?_ ?_ (b1 (6912*q+2417) 2 ?_ ?_ (b1 (4608*q+1611) 1 ?_ ?_ (b3 (3072*q+1073) 1 ?_ ?_ (ih' (3072*q+1073) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1021) 1 ?_ ?_ (ih' (2916*q+1021) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1023) 1 ?_ ?_ (ih' (2916*q+1023) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2049) 2 ?_ ?_ (b3 (3888*q+1365) 1 ?_ ?_ (ih' (3888*q+1365) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1025) 1 ?_ ?_ (ih' (2916*q+1025) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1027) 1 ?_ ?_ (ih' (2916*q+1027) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2057) 2 ?_ ?_ (b1 (3888*q+1371) 1 ?_ ?_ (ih' (3888*q+1371) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1029) 1 ?_ ?_ (ih' (2916*q+1029) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1031) 1 ?_ ?_ (ih' (2916*q+1031) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2065) 2 ?_ ?_ (b1 (7776*q+2753) 2 ?_ ?_ (b1 (5184*q+1835) 1 ?_ ?_ (b1 (3456*q+1223) 1 ?_ ?_ (ih' (3456*q+1223) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1033) 1 ?_ ?_ (ih' (2916*q+1033) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1035) 1 ?_ ?_ (ih' (2916*q+1035) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2073) 2 ?_ ?_ (b3 (3888*q+1381) 1 ?_ ?_ (ih' (3888*q+1381) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1037) 1 ?_ ?_ (ih' (2916*q+1037) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1039) 1 ?_ ?_ (ih' (2916*q+1039) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2081) 2 ?_ ?_ (b1 (3888*q+1387) 1 ?_ ?_ (ih' (3888*q+1387) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1041) 1 ?_ ?_ (ih' (2916*q+1041) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1043) 1 ?_ ?_ (ih' (2916*q+1043) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2089) 2 ?_ ?_ (b1 (7776*q+2785) 2 ?_ ?_ (b1 (10368*q+3713) 2 ?_ ?_ (b1 (6912*q+2475) 1 ?_ ?_ (b3 (4608*q+1649) 1 ?_ ?_ (b1 (3072*q+1099) 1 ?_ ?_ (ih' (3072*q+1099) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1045) 1 ?_ ?_ (ih' (2916*q+1045) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1047) 1 ?_ ?_ (ih' (2916*q+1047) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2097) 2 ?_ ?_ (b3 (3888*q+1397) 1 ?_ ?_ (ih' (3888*q+1397) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1049) 1 ?_ ?_ (ih' (2916*q+1049) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1051) 1 ?_ ?_ (ih' (2916*q+1051) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2105) 2 ?_ ?_ (b1 (3888*q+1403) 1 ?_ ?_ (ih' (3888*q+1403) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1053) 1 ?_ ?_ (ih' (2916*q+1053) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1055) 1 ?_ ?_ (ih' (2916*q+1055) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2113) 2 ?_ ?_ (b1 (7776*q+2817) 2 ?_ ?_ (b3 (5184*q+1877) 1 ?_ ?_ (b1 (3456*q+1251) 1 ?_ ?_ (ih' (3456*q+1251) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1057) 1 ?_ ?_ (ih' (2916*q+1057) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1059) 1 ?_ ?_ (ih' (2916*q+1059) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2121) 2 ?_ ?_ (b3 (3888*q+1413) 1 ?_ ?_ (ih' (3888*q+1413) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1061) 1 ?_ ?_ (ih' (2916*q+1061) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1063) 1 ?_ ?_ (ih' (2916*q+1063) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2129) 2 ?_ ?_ (b1 (3888*q+1419) 1 ?_ ?_ (ih' (3888*q+1419) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1065) 1 ?_ ?_ (ih' (2916*q+1065) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1067) 1 ?_ ?_ (ih' (2916*q+1067) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2137) 2 ?_ ?_ (b1 (7776*q+2849) 2 ?_ ?_ (b1 (5184*q+1899) 1 ?_ ?_ (b3 (3456*q+1265) 1 ?_ ?_ (ih' (3456*q+1265) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1069) 1 ?_ ?_ (ih' (2916*q+1069) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1071) 1 ?_ ?_ (ih' (2916*q+1071) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2145) 2 ?_ ?_ (b3 (3888*q+1429) 1 ?_ ?_ (ih' (3888*q+1429) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1073) 1 ?_ ?_ (ih' (2916*q+1073) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1075) 1 ?_ ?_ (ih' (2916*q+1075) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2153) 2 ?_ ?_ (b1 (3888*q+1435) 1 ?_ ?_ (ih' (3888*q+1435) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1077) 1 ?_ ?_ (ih' (2916*q+1077) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1079) 1 ?_ ?_ (ih' (2916*q+1079) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1081) 1 ?_ ?_ (ih' (2916*q+1081) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1083) 1 ?_ ?_ (ih' (2916*q+1083) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2169) 2 ?_ ?_ (b3 (3888*q+1445) 1 ?_ ?_ (ih' (3888*q+1445) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1085) 1 ?_ ?_ (ih' (2916*q+1085) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1087) 1 ?_ ?_ (ih' (2916*q+1087) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2177) 2 ?_ ?_ (b1 (3888*q+1451) 1 ?_ ?_ (ih' (3888*q+1451) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1089) 1 ?_ ?_ (ih' (2916*q+1089) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1091) 1 ?_ ?_ (ih' (2916*q+1091) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2185) 2 ?_ ?_ (b1 (7776*q+2913) 2 ?_ ?_ (b3 (5184*q+1941) 1 ?_ ?_ (b3 (3456*q+1293) 1 ?_ ?_ (ih' (3456*q+1293) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1093) 1 ?_ ?_ (ih' (2916*q+1093) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1095) 1 ?_ ?_ (ih' (2916*q+1095) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2193) 2 ?_ ?_ (b3 (3888*q+1461) 1 ?_ ?_ (ih' (3888*q+1461) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1097) 1 ?_ ?_ (ih' (2916*q+1097) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1099) 1 ?_ ?_ (ih' (2916*q+1099) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2201) 2 ?_ ?_ (b1 (3888*q+1467) 1 ?_ ?_ (ih' (3888*q+1467) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1101) 1 ?_ ?_ (ih' (2916*q+1101) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1103) 1 ?_ ?_ (ih' (2916*q+1103) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2209) 2 ?_ ?_ (b1 (7776*q+2945) 2 ?_ ?_ (b1 (5184*q+1963) 1 ?_ ?_ (b1 (6912*q+2617) 2 ?_ ?_ (b1 (9216*q+3489) 2 ?_ ?_ (b3 (6144*q+2325) 1 ?_ ?_ (b3 (4096*q+1549) 1 ?_ ?_ (ih' (4096*q+1549) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1105) 1 ?_ ?_ (ih' (2916*q+1105) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1107) 1 ?_ ?_ (ih' (2916*q+1107) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2217) 2 ?_ ?_ (b3 (3888*q+1477) 1 ?_ ?_ (ih' (3888*q+1477) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1109) 1 ?_ ?_ (ih' (2916*q+1109) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1111) 1 ?_ ?_ (ih' (2916*q+1111) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2225) 2 ?_ ?_ (b1 (3888*q+1483) 1 ?_ ?_ (ih' (3888*q+1483) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1113) 1 ?_ ?_ (ih' (2916*q+1113) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1115) 1 ?_ ?_ (ih' (2916*q+1115) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2233) 2 ?_ ?_ (b1 (7776*q+2977) 2 ?_ ?_ (b1 (10368*q+3969) 2 ?_ ?_ (b3 (6912*q+2645) 1 ?_ ?_ (b1 (4608*q+1763) 1 ?_ ?_ (b1 (3072*q+1175) 1 ?_ ?_ (ih' (3072*q+1175) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1117) 1 ?_ ?_ (ih' (2916*q+1117) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1119) 1 ?_ ?_ (ih' (2916*q+1119) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2241) 2 ?_ ?_ (b3 (3888*q+1493) 1 ?_ ?_ (ih' (3888*q+1493) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1121) 1 ?_ ?_ (ih' (2916*q+1121) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1123) 1 ?_ ?_ (ih' (2916*q+1123) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2249) 2 ?_ ?_ (b1 (3888*q+1499) 1 ?_ ?_ (ih' (3888*q+1499) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1125) 1 ?_ ?_ (ih' (2916*q+1125) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1127) 1 ?_ ?_ (ih' (2916*q+1127) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2257) 2 ?_ ?_ (b1 (7776*q+3009) 2 ?_ ?_ (b3 (5184*q+2005) 1 ?_ ?_ (b1 (6912*q+2673) 2 ?_ ?_ (b3 (4608*q+1781) 1 ?_ ?_ (b1 (3072*q+1187) 1 ?_ ?_ (ih' (3072*q+1187) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1129) 1 ?_ ?_ (ih' (2916*q+1129) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1131) 1 ?_ ?_ (ih' (2916*q+1131) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2265) 2 ?_ ?_ (b3 (3888*q+1509) 1 ?_ ?_ (ih' (3888*q+1509) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1133) 1 ?_ ?_ (ih' (2916*q+1133) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1135) 1 ?_ ?_ (ih' (2916*q+1135) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2273) 2 ?_ ?_ (b1 (3888*q+1515) 1 ?_ ?_ (ih' (3888*q+1515) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1137) 1 ?_ ?_ (ih' (2916*q+1137) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1139) 1 ?_ ?_ (ih' (2916*q+1139) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2281) 2 ?_ ?_ (b1 (7776*q+3041) 2 ?_ ?_ (b1 (5184*q+2027) 1 ?_ ?_ (b1 (3456*q+1351) 1 ?_ ?_ (ih' (3456*q+1351) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1141) 1 ?_ ?_ (ih' (2916*q+1141) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1143) 1 ?_ ?_ (ih' (2916*q+1143) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2289) 2 ?_ ?_ (b3 (3888*q+1525) 1 ?_ ?_ (ih' (3888*q+1525) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1145) 1 ?_ ?_ (ih' (2916*q+1145) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1147) 1 ?_ ?_ (ih' (2916*q+1147) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2297) 2 ?_ ?_ (b1 (3888*q+1531) 1 ?_ ?_ (ih' (3888*q+1531) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1149) 1 ?_ ?_ (ih' (2916*q+1149) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1151) 1 ?_ ?_ (ih' (2916*q+1151) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2305) 2 ?_ ?_ (b1 (7776*q+3073) 2 ?_ ?_ (b1 (10368*q+4097) 2 ?_ ?_ (b1 (6912*q+2731) 1 ?_ ?_ (b1 (9216*q+3641) 2 ?_ ?_ (b1 (6144*q+2427) 1 ?_ ?_ (b3 (4096*q+1617) 1 ?_ ?_ (ih' (4096*q+1617) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1153) 1 ?_ ?_ (ih' (2916*q+1153) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1155) 1 ?_ ?_ (ih' (2916*q+1155) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2313) 2 ?_ ?_ (b3 (3888*q+1541) 1 ?_ ?_ (ih' (3888*q+1541) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1157) 1 ?_ ?_ (ih' (2916*q+1157) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1159) 1 ?_ ?_ (ih' (2916*q+1159) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2321) 2 ?_ ?_ (b1 (3888*q+1547) 1 ?_ ?_ (ih' (3888*q+1547) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1161) 1 ?_ ?_ (ih' (2916*q+1161) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1163) 1 ?_ ?_ (ih' (2916*q+1163) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2329) 2 ?_ ?_ (b1 (7776*q+3105) 2 ?_ ?_ (b3 (5184*q+2069) 1 ?_ ?_ (b1 (3456*q+1379) 1 ?_ ?_ (ih' (3456*q+1379) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1165) 1 ?_ ?_ (ih' (2916*q+1165) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1167) 1 ?_ ?_ (ih' (2916*q+1167) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2337) 2 ?_ ?_ (b3 (3888*q+1557) 1 ?_ ?_ (ih' (3888*q+1557) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1169) 1 ?_ ?_ (ih' (2916*q+1169) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1171) 1 ?_ ?_ (ih' (2916*q+1171) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2345) 2 ?_ ?_ (b1 (3888*q+1563) 1 ?_ ?_ (ih' (3888*q+1563) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1173) 1 ?_ ?_ (ih' (2916*q+1173) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1175) 1 ?_ ?_ (ih' (2916*q+1175) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2353) 2 ?_ ?_ (b1 (7776*q+3137) 2 ?_ ?_ (b1 (5184*q+2091) 1 ?_ ?_ (b3 (3456*q+1393) 1 ?_ ?_ (ih' (3456*q+1393) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1177) 1 ?_ ?_ (ih' (2916*q+1177) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1179) 1 ?_ ?_ (ih' (2916*q+1179) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2361) 2 ?_ ?_ (b3 (3888*q+1573) 1 ?_ ?_ (ih' (3888*q+1573) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1181) 1 ?_ ?_ (ih' (2916*q+1181) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1183) 1 ?_ ?_ (ih' (2916*q+1183) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2369) 2 ?_ ?_ (b1 (3888*q+1579) 1 ?_ ?_ (ih' (3888*q+1579) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1185) 1 ?_ ?_ (ih' (2916*q+1185) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1187) 1 ?_ ?_ (ih' (2916*q+1187) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1189) 1 ?_ ?_ (ih' (2916*q+1189) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1191) 1 ?_ ?_ (ih' (2916*q+1191) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2385) 2 ?_ ?_ (b3 (3888*q+1589) 1 ?_ ?_ (ih' (3888*q+1589) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1193) 1 ?_ ?_ (ih' (2916*q+1193) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1195) 1 ?_ ?_ (ih' (2916*q+1195) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2393) 2 ?_ ?_ (b1 (3888*q+1595) 1 ?_ ?_ (ih' (3888*q+1595) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1197) 1 ?_ ?_ (ih' (2916*q+1197) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1199) 1 ?_ ?_ (ih' (2916*q+1199) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2401) 2 ?_ ?_ (b1 (7776*q+3201) 2 ?_ ?_ (b3 (5184*q+2133) 1 ?_ ?_ (b3 (3456*q+1421) 1 ?_ ?_ (ih' (3456*q+1421) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1201) 1 ?_ ?_ (ih' (2916*q+1201) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1203) 1 ?_ ?_ (ih' (2916*q+1203) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2409) 2 ?_ ?_ (b3 (3888*q+1605) 1 ?_ ?_ (ih' (3888*q+1605) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1205) 1 ?_ ?_ (ih' (2916*q+1205) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1207) 1 ?_ ?_ (ih' (2916*q+1207) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2417) 2 ?_ ?_ (b1 (3888*q+1611) 1 ?_ ?_ (ih' (3888*q+1611) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1209) 1 ?_ ?_ (ih' (2916*q+1209) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1211) 1 ?_ ?_ (ih' (2916*q+1211) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2425) 2 ?_ ?_ (b1 (7776*q+3233) 2 ?_ ?_ (b1 (5184*q+2155) 1 ?_ ?_ (b1 (6912*q+2873) 2 ?_ ?_ (b1 (4608*q+1915) 1 ?_ ?_ (b1 (6144*q+2553) 2 ?_ ?_ (b3 (4096*q+1701) 1 ?_ ?_ (ih' (4096*q+1701) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1213) 1 ?_ ?_ (ih' (2916*q+1213) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1215) 1 ?_ ?_ (ih' (2916*q+1215) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2433) 2 ?_ ?_ (b3 (3888*q+1621) 1 ?_ ?_ (ih' (3888*q+1621) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1217) 1 ?_ ?_ (ih' (2916*q+1217) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1219) 1 ?_ ?_ (ih' (2916*q+1219) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2441) 2 ?_ ?_ (b1 (3888*q+1627) 1 ?_ ?_ (ih' (3888*q+1627) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1221) 1 ?_ ?_ (ih' (2916*q+1221) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1223) 1 ?_ ?_ (ih' (2916*q+1223) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2449) 2 ?_ ?_ (b1 (7776*q+3265) 2 ?_ ?_ (b1 (10368*q+4353) 2 ?_ ?_ (b3 (6912*q+2901) 1 ?_ ?_ (b3 (4608*q+1933) 1 ?_ ?_ (b1 (6144*q+2577) 2 ?_ ?_ (b3 (4096*q+1717) 1 ?_ ?_ (ih' (4096*q+1717) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1225) 1 ?_ ?_ (ih' (2916*q+1225) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1227) 1 ?_ ?_ (ih' (2916*q+1227) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2457) 2 ?_ ?_ (b3 (3888*q+1637) 1 ?_ ?_ (ih' (3888*q+1637) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1229) 1 ?_ ?_ (ih' (2916*q+1229) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1231) 1 ?_ ?_ (ih' (2916*q+1231) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2465) 2 ?_ ?_ (b1 (3888*q+1643) 1 ?_ ?_ (ih' (3888*q+1643) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1233) 1 ?_ ?_ (ih' (2916*q+1233) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1235) 1 ?_ ?_ (ih' (2916*q+1235) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2473) 2 ?_ ?_ (b1 (7776*q+3297) 2 ?_ ?_ (b3 (5184*q+2197) 1 ?_ ?_ (b1 (6912*q+2929) 2 ?_ ?_ (b1 (9216*q+3905) 2 ?_ ?_ (b1 (6144*q+2603) 1 ?_ ?_ (b1 (4096*q+1735) 1 ?_ ?_ (ih' (4096*q+1735) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1237) 1 ?_ ?_ (ih' (2916*q+1237) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1239) 1 ?_ ?_ (ih' (2916*q+1239) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2481) 2 ?_ ?_ (b3 (3888*q+1653) 1 ?_ ?_ (ih' (3888*q+1653) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1241) 1 ?_ ?_ (ih' (2916*q+1241) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1243) 1 ?_ ?_ (ih' (2916*q+1243) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2489) 2 ?_ ?_ (b1 (3888*q+1659) 1 ?_ ?_ (ih' (3888*q+1659) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1245) 1 ?_ ?_ (ih' (2916*q+1245) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1247) 1 ?_ ?_ (ih' (2916*q+1247) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2497) 2 ?_ ?_ (b1 (7776*q+3329) 2 ?_ ?_ (b1 (5184*q+2219) 1 ?_ ?_ (b1 (3456*q+1479) 1 ?_ ?_ (ih' (3456*q+1479) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1249) 1 ?_ ?_ (ih' (2916*q+1249) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1251) 1 ?_ ?_ (ih' (2916*q+1251) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2505) 2 ?_ ?_ (b3 (3888*q+1669) 1 ?_ ?_ (ih' (3888*q+1669) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1253) 1 ?_ ?_ (ih' (2916*q+1253) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1255) 1 ?_ ?_ (ih' (2916*q+1255) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2513) 2 ?_ ?_ (b1 (3888*q+1675) 1 ?_ ?_ (ih' (3888*q+1675) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1257) 1 ?_ ?_ (ih' (2916*q+1257) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1259) 1 ?_ ?_ (ih' (2916*q+1259) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2521) 2 ?_ ?_ (b1 (7776*q+3361) 2 ?_ ?_ (b1 (10368*q+4481) 2 ?_ ?_ (b1 (6912*q+2987) 1 ?_ ?_ (b1 (4608*q+1991) 1 ?_ ?_ (b1 (3072*q+1327) 1 ?_ ?_ (ih' (3072*q+1327) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1261) 1 ?_ ?_ (ih' (2916*q+1261) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1263) 1 ?_ ?_ (ih' (2916*q+1263) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2529) 2 ?_ ?_ (b3 (3888*q+1685) 1 ?_ ?_ (ih' (3888*q+1685) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1265) 1 ?_ ?_ (ih' (2916*q+1265) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1267) 1 ?_ ?_ (ih' (2916*q+1267) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2537) 2 ?_ ?_ (b1 (3888*q+1691) 1 ?_ ?_ (ih' (3888*q+1691) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1269) 1 ?_ ?_ (ih' (2916*q+1269) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1271) 1 ?_ ?_ (ih' (2916*q+1271) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2545) 2 ?_ ?_ (b1 (7776*q+3393) 2 ?_ ?_ (b3 (5184*q+2261) 1 ?_ ?_ (b1 (3456*q+1507) 1 ?_ ?_ (ih' (3456*q+1507) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1273) 1 ?_ ?_ (ih' (2916*q+1273) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1275) 1 ?_ ?_ (ih' (2916*q+1275) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2553) 2 ?_ ?_ (b3 (3888*q+1701) 1 ?_ ?_ (ih' (3888*q+1701) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1277) 1 ?_ ?_ (ih' (2916*q+1277) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1279) 1 ?_ ?_ (ih' (2916*q+1279) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2561) 2 ?_ ?_ (b1 (3888*q+1707) 1 ?_ ?_ (ih' (3888*q+1707) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1281) 1 ?_ ?_ (ih' (2916*q+1281) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1283) 1 ?_ ?_ (ih' (2916*q+1283) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2569) 2 ?_ ?_ (b1 (7776*q+3425) 2 ?_ ?_ (b1 (5184*q+2283) 1 ?_ ?_ (b3 (3456*q+1521) 1 ?_ ?_ (ih' (3456*q+1521) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1285) 1 ?_ ?_ (ih' (2916*q+1285) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1287) 1 ?_ ?_ (ih' (2916*q+1287) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2577) 2 ?_ ?_ (b3 (3888*q+1717) 1 ?_ ?_ (ih' (3888*q+1717) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1289) 1 ?_ ?_ (ih' (2916*q+1289) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1291) 1 ?_ ?_ (ih' (2916*q+1291) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2585) 2 ?_ ?_ (b1 (3888*q+1723) 1 ?_ ?_ (ih' (3888*q+1723) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1293) 1 ?_ ?_ (ih' (2916*q+1293) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1295) 1 ?_ ?_ (ih' (2916*q+1295) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1297) 1 ?_ ?_ (ih' (2916*q+1297) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1299) 1 ?_ ?_ (ih' (2916*q+1299) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2601) 2 ?_ ?_ (b3 (3888*q+1733) 1 ?_ ?_ (ih' (3888*q+1733) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1301) 1 ?_ ?_ (ih' (2916*q+1301) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1303) 1 ?_ ?_ (ih' (2916*q+1303) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2609) 2 ?_ ?_ (b1 (3888*q+1739) 1 ?_ ?_ (ih' (3888*q+1739) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1305) 1 ?_ ?_ (ih' (2916*q+1305) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1307) 1 ?_ ?_ (ih' (2916*q+1307) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2617) 2 ?_ ?_ (b1 (7776*q+3489) 2 ?_ ?_ (b3 (5184*q+2325) 1 ?_ ?_ (b3 (3456*q+1549) 1 ?_ ?_ (ih' (3456*q+1549) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1309) 1 ?_ ?_ (ih' (2916*q+1309) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1311) 1 ?_ ?_ (ih' (2916*q+1311) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2625) 2 ?_ ?_ (b3 (3888*q+1749) 1 ?_ ?_ (ih' (3888*q+1749) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1313) 1 ?_ ?_ (ih' (2916*q+1313) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1315) 1 ?_ ?_ (ih' (2916*q+1315) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2633) 2 ?_ ?_ (b1 (3888*q+1755) 1 ?_ ?_ (ih' (3888*q+1755) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1317) 1 ?_ ?_ (ih' (2916*q+1317) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1319) 1 ?_ ?_ (ih' (2916*q+1319) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2641) 2 ?_ ?_ (b1 (7776*q+3521) 2 ?_ ?_ (b1 (5184*q+2347) 1 ?_ ?_ (b1 (6912*q+3129) 2 ?_ ?_ (b3 (4608*q+2085) 1 ?_ ?_ (b3 (3072*q+1389) 1 ?_ ?_ (ih' (3072*q+1389) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1321) 1 ?_ ?_ (ih' (2916*q+1321) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1323) 1 ?_ ?_ (ih' (2916*q+1323) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2649) 2 ?_ ?_ (b3 (3888*q+1765) 1 ?_ ?_ (ih' (3888*q+1765) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1325) 1 ?_ ?_ (ih' (2916*q+1325) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1327) 1 ?_ ?_ (ih' (2916*q+1327) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2657) 2 ?_ ?_ (b1 (3888*q+1771) 1 ?_ ?_ (ih' (3888*q+1771) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1329) 1 ?_ ?_ (ih' (2916*q+1329) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1331) 1 ?_ ?_ (ih' (2916*q+1331) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2665) 2 ?_ ?_ (b1 (7776*q+3553) 2 ?_ ?_ (b1 (10368*q+4737) 2 ?_ ?_ (b3 (6912*q+3157) 1 ?_ ?_ (b1 (9216*q+4209) 2 ?_ ?_ (b3 (6144*q+2805) 1 ?_ ?_ (b3 (4096*q+1869) 1 ?_ ?_ (ih' (4096*q+1869) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1333) 1 ?_ ?_ (ih' (2916*q+1333) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1335) 1 ?_ ?_ (ih' (2916*q+1335) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2673) 2 ?_ ?_ (b3 (3888*q+1781) 1 ?_ ?_ (ih' (3888*q+1781) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1337) 1 ?_ ?_ (ih' (2916*q+1337) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1339) 1 ?_ ?_ (ih' (2916*q+1339) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2681) 2 ?_ ?_ (b1 (3888*q+1787) 1 ?_ ?_ (ih' (3888*q+1787) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1341) 1 ?_ ?_ (ih' (2916*q+1341) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1343) 1 ?_ ?_ (ih' (2916*q+1343) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2689) 2 ?_ ?_ (b1 (7776*q+3585) 2 ?_ ?_ (b3 (5184*q+2389) 1 ?_ ?_ (b1 (6912*q+3185) 2 ?_ ?_ (b1 (4608*q+2123) 1 ?_ ?_ (b1 (3072*q+1415) 1 ?_ ?_ (ih' (3072*q+1415) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1345) 1 ?_ ?_ (ih' (2916*q+1345) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1347) 1 ?_ ?_ (ih' (2916*q+1347) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2697) 2 ?_ ?_ (b3 (3888*q+1797) 1 ?_ ?_ (ih' (3888*q+1797) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1349) 1 ?_ ?_ (ih' (2916*q+1349) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1351) 1 ?_ ?_ (ih' (2916*q+1351) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2705) 2 ?_ ?_ (b1 (3888*q+1803) 1 ?_ ?_ (ih' (3888*q+1803) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1353) 1 ?_ ?_ (ih' (2916*q+1353) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1355) 1 ?_ ?_ (ih' (2916*q+1355) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2713) 2 ?_ ?_ (b1 (7776*q+3617) 2 ?_ ?_ (b1 (5184*q+2411) 1 ?_ ?_ (b1 (3456*q+1607) 1 ?_ ?_ (ih' (3456*q+1607) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1357) 1 ?_ ?_ (ih' (2916*q+1357) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1359) 1 ?_ ?_ (ih' (2916*q+1359) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2721) 2 ?_ ?_ (b3 (3888*q+1813) 1 ?_ ?_ (ih' (3888*q+1813) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1361) 1 ?_ ?_ (ih' (2916*q+1361) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1363) 1 ?_ ?_ (ih' (2916*q+1363) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2729) 2 ?_ ?_ (b1 (3888*q+1819) 1 ?_ ?_ (ih' (3888*q+1819) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1365) 1 ?_ ?_ (ih' (2916*q+1365) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1367) 1 ?_ ?_ (ih' (2916*q+1367) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1369) 1 ?_ ?_ (ih' (2916*q+1369) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1371) 1 ?_ ?_ (ih' (2916*q+1371) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2745) 2 ?_ ?_ (b3 (3888*q+1829) 1 ?_ ?_ (ih' (3888*q+1829) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1373) 1 ?_ ?_ (ih' (2916*q+1373) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1375) 1 ?_ ?_ (ih' (2916*q+1375) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2753) 2 ?_ ?_ (b1 (3888*q+1835) 1 ?_ ?_ (ih' (3888*q+1835) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1377) 1 ?_ ?_ (ih' (2916*q+1377) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1379) 1 ?_ ?_ (ih' (2916*q+1379) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2761) 2 ?_ ?_ (b1 (7776*q+3681) 2 ?_ ?_ (b3 (5184*q+2453) 1 ?_ ?_ (b1 (3456*q+1635) 1 ?_ ?_ (ih' (3456*q+1635) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1381) 1 ?_ ?_ (ih' (2916*q+1381) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1383) 1 ?_ ?_ (ih' (2916*q+1383) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2769) 2 ?_ ?_ (b3 (3888*q+1845) 1 ?_ ?_ (ih' (3888*q+1845) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1385) 1 ?_ ?_ (ih' (2916*q+1385) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1387) 1 ?_ ?_ (ih' (2916*q+1387) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2777) 2 ?_ ?_ (b1 (3888*q+1851) 1 ?_ ?_ (ih' (3888*q+1851) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1389) 1 ?_ ?_ (ih' (2916*q+1389) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1391) 1 ?_ ?_ (ih' (2916*q+1391) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2785) 2 ?_ ?_ (b1 (7776*q+3713) 2 ?_ ?_ (b1 (5184*q+2475) 1 ?_ ?_ (b3 (3456*q+1649) 1 ?_ ?_ (ih' (3456*q+1649) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1393) 1 ?_ ?_ (ih' (2916*q+1393) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1395) 1 ?_ ?_ (ih' (2916*q+1395) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2793) 2 ?_ ?_ (b3 (3888*q+1861) 1 ?_ ?_ (ih' (3888*q+1861) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1397) 1 ?_ ?_ (ih' (2916*q+1397) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1399) 1 ?_ ?_ (ih' (2916*q+1399) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2801) 2 ?_ ?_ (b1 (3888*q+1867) 1 ?_ ?_ (ih' (3888*q+1867) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1401) 1 ?_ ?_ (ih' (2916*q+1401) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1403) 1 ?_ ?_ (ih' (2916*q+1403) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2809) 2 ?_ ?_ (b1 (7776*q+3745) 2 ?_ ?_ (b1 (10368*q+4993) 2 ?_ ?_ (b1 (13824*q+6657) 2 ?_ ?_ (b3 (9216*q+4437) 1 ?_ ?_ (b3 (6144*q+2957) 1 ?_ ?_ (b1 (4096*q+1971) 1 ?_ ?_ (ih' (4096*q+1971) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1405) 1 ?_ ?_ (ih' (2916*q+1405) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1407) 1 ?_ ?_ (ih' (2916*q+1407) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2817) 2 ?_ ?_ (b3 (3888*q+1877) 1 ?_ ?_ (ih' (3888*q+1877) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1409) 1 ?_ ?_ (ih' (2916*q+1409) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1411) 1 ?_ ?_ (ih' (2916*q+1411) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2825) 2 ?_ ?_ (b1 (3888*q+1883) 1 ?_ ?_ (ih' (3888*q+1883) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1413) 1 ?_ ?_ (ih' (2916*q+1413) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1415) 1 ?_ ?_ (ih' (2916*q+1415) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2833) 2 ?_ ?_ (b1 (7776*q+3777) 2 ?_ ?_ (b3 (5184*q+2517) 1 ?_ ?_ (b3 (3456*q+1677) 1 ?_ ?_ (ih' (3456*q+1677) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1417) 1 ?_ ?_ (ih' (2916*q+1417) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1419) 1 ?_ ?_ (ih' (2916*q+1419) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2841) 2 ?_ ?_ (b3 (3888*q+1893) 1 ?_ ?_ (ih' (3888*q+1893) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1421) 1 ?_ ?_ (ih' (2916*q+1421) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1423) 1 ?_ ?_ (ih' (2916*q+1423) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2849) 2 ?_ ?_ (b1 (3888*q+1899) 1 ?_ ?_ (ih' (3888*q+1899) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1425) 1 ?_ ?_ (ih' (2916*q+1425) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1427) 1 ?_ ?_ (ih' (2916*q+1427) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1429) 1 ?_ ?_ (ih' (2916*q+1429) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1431) 1 ?_ ?_ (ih' (2916*q+1431) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2865) 2 ?_ ?_ (b3 (3888*q+1909) 1 ?_ ?_ (ih' (3888*q+1909) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1433) 1 ?_ ?_ (ih' (2916*q+1433) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1435) 1 ?_ ?_ (ih' (2916*q+1435) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2873) 2 ?_ ?_ (b1 (3888*q+1915) 1 ?_ ?_ (ih' (3888*q+1915) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1437) 1 ?_ ?_ (ih' (2916*q+1437) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1439) 1 ?_ ?_ (ih' (2916*q+1439) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2881) 2 ?_ ?_ (b1 (7776*q+3841) 2 ?_ ?_ (b1 (10368*q+5121) 2 ?_ ?_ (b3 (6912*q+3413) 1 ?_ ?_ (b1 (4608*q+2275) 1 ?_ ?_ (b1 (6144*q+3033) 2 ?_ ?_ (b3 (4096*q+2021) 1 ?_ ?_ (ih' (4096*q+2021) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1441) 1 ?_ ?_ (ih' (2916*q+1441) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1443) 1 ?_ ?_ (ih' (2916*q+1443) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2889) 2 ?_ ?_ (b3 (3888*q+1925) 1 ?_ ?_ (ih' (3888*q+1925) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1445) 1 ?_ ?_ (ih' (2916*q+1445) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1447) 1 ?_ ?_ (ih' (2916*q+1447) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2897) 2 ?_ ?_ (b1 (3888*q+1931) 1 ?_ ?_ (ih' (3888*q+1931) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1449) 1 ?_ ?_ (ih' (2916*q+1449) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1451) 1 ?_ ?_ (ih' (2916*q+1451) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2905) 2 ?_ ?_ (b1 (7776*q+3873) 2 ?_ ?_ (b3 (5184*q+2581) 1 ?_ ?_ (b1 (6912*q+3441) 2 ?_ ?_ (b3 (4608*q+2293) 1 ?_ ?_ (b1 (6144*q+3057) 2 ?_ ?_ (b3 (4096*q+2037) 1 ?_ ?_ (ih' (4096*q+2037) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1453) 1 ?_ ?_ (ih' (2916*q+1453) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1455) 1 ?_ ?_ (ih' (2916*q+1455) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2913) 2 ?_ ?_ (b3 (3888*q+1941) 1 ?_ ?_ (ih' (3888*q+1941) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1457) 1 ?_ ?_ (ih' (2916*q+1457) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1459) 1 ?_ ?_ (ih' (2916*q+1459) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2921) 2 ?_ ?_ (b1 (3888*q+1947) 1 ?_ ?_ (ih' (3888*q+1947) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1461) 1 ?_ ?_ (ih' (2916*q+1461) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1463) 1 ?_ ?_ (ih' (2916*q+1463) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2929) 2 ?_ ?_ (b1 (7776*q+3905) 2 ?_ ?_ (b1 (5184*q+2603) 1 ?_ ?_ (b1 (3456*q+1735) 1 ?_ ?_ (ih' (3456*q+1735) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1465) 1 ?_ ?_ (ih' (2916*q+1465) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1467) 1 ?_ ?_ (ih' (2916*q+1467) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2937) 2 ?_ ?_ (b3 (3888*q+1957) 1 ?_ ?_ (ih' (3888*q+1957) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1469) 1 ?_ ?_ (ih' (2916*q+1469) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1471) 1 ?_ ?_ (ih' (2916*q+1471) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2945) 2 ?_ ?_ (b1 (3888*q+1963) 1 ?_ ?_ (ih' (3888*q+1963) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1473) 1 ?_ ?_ (ih' (2916*q+1473) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1475) 1 ?_ ?_ (ih' (2916*q+1475) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1477) 1 ?_ ?_ (ih' (2916*q+1477) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1479) 1 ?_ ?_ (ih' (2916*q+1479) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2961) 2 ?_ ?_ (b3 (3888*q+1973) 1 ?_ ?_ (ih' (3888*q+1973) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1481) 1 ?_ ?_ (ih' (2916*q+1481) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1483) 1 ?_ ?_ (ih' (2916*q+1483) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2969) 2 ?_ ?_ (b1 (3888*q+1979) 1 ?_ ?_ (ih' (3888*q+1979) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1485) 1 ?_ ?_ (ih' (2916*q+1485) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1487) 1 ?_ ?_ (ih' (2916*q+1487) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2977) 2 ?_ ?_ (b1 (7776*q+3969) 2 ?_ ?_ (b3 (5184*q+2645) 1 ?_ ?_ (b1 (3456*q+1763) 1 ?_ ?_ (ih' (3456*q+1763) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1489) 1 ?_ ?_ (ih' (2916*q+1489) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1491) 1 ?_ ?_ (ih' (2916*q+1491) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2985) 2 ?_ ?_ (b3 (3888*q+1989) 1 ?_ ?_ (ih' (3888*q+1989) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1493) 1 ?_ ?_ (ih' (2916*q+1493) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1495) 1 ?_ ?_ (ih' (2916*q+1495) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+2993) 2 ?_ ?_ (b1 (3888*q+1995) 1 ?_ ?_ (ih' (3888*q+1995) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1497) 1 ?_ ?_ (ih' (2916*q+1497) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1499) 1 ?_ ?_ (ih' (2916*q+1499) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3001) 2 ?_ ?_ (b1 (7776*q+4001) 2 ?_ ?_ (b1 (5184*q+2667) 1 ?_ ?_ (b3 (3456*q+1777) 1 ?_ ?_ (ih' (3456*q+1777) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1501) 1 ?_ ?_ (ih' (2916*q+1501) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1503) 1 ?_ ?_ (ih' (2916*q+1503) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3009) 2 ?_ ?_ (b3 (3888*q+2005) 1 ?_ ?_ (ih' (3888*q+2005) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1505) 1 ?_ ?_ (ih' (2916*q+1505) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1507) 1 ?_ ?_ (ih' (2916*q+1507) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3017) 2 ?_ ?_ (b1 (3888*q+2011) 1 ?_ ?_ (ih' (3888*q+2011) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1509) 1 ?_ ?_ (ih' (2916*q+1509) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1511) 1 ?_ ?_ (ih' (2916*q+1511) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3025) 2 ?_ ?_ (b1 (7776*q+4033) 2 ?_ ?_ (b1 (10368*q+5377) 2 ?_ ?_ (b1 (13824*q+7169) 2 ?_ ?_ (b1 (9216*q+4779) 1 ?_ ?_ (b3 (6144*q+3185) 1 ?_ ?_ (b1 (4096*q+2123) 1 ?_ ?_ (ih' (4096*q+2123) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1513) 1 ?_ ?_ (ih' (2916*q+1513) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1515) 1 ?_ ?_ (ih' (2916*q+1515) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3033) 2 ?_ ?_ (b3 (3888*q+2021) 1 ?_ ?_ (ih' (3888*q+2021) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1517) 1 ?_ ?_ (ih' (2916*q+1517) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1519) 1 ?_ ?_ (ih' (2916*q+1519) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3041) 2 ?_ ?_ (b1 (3888*q+2027) 1 ?_ ?_ (ih' (3888*q+2027) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1521) 1 ?_ ?_ (ih' (2916*q+1521) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1523) 1 ?_ ?_ (ih' (2916*q+1523) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3049) 2 ?_ ?_ (b1 (7776*q+4065) 2 ?_ ?_ (b3 (5184*q+2709) 1 ?_ ?_ (b3 (3456*q+1805) 1 ?_ ?_ (ih' (3456*q+1805) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1525) 1 ?_ ?_ (ih' (2916*q+1525) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1527) 1 ?_ ?_ (ih' (2916*q+1527) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3057) 2 ?_ ?_ (b3 (3888*q+2037) 1 ?_ ?_ (ih' (3888*q+2037) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1529) 1 ?_ ?_ (ih' (2916*q+1529) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1531) 1 ?_ ?_ (ih' (2916*q+1531) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3065) 2 ?_ ?_ (b1 (3888*q+2043) 1 ?_ ?_ (ih' (3888*q+2043) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1533) 1 ?_ ?_ (ih' (2916*q+1533) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1535) 1 ?_ ?_ (ih' (2916*q+1535) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3073) 2 ?_ ?_ (b1 (7776*q+4097) 2 ?_ ?_ (b1 (5184*q+2731) 1 ?_ ?_ (b1 (6912*q+3641) 2 ?_ ?_ (b1 (4608*q+2427) 1 ?_ ?_ (b3 (3072*q+1617) 1 ?_ ?_ (ih' (3072*q+1617) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1537) 1 ?_ ?_ (ih' (2916*q+1537) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1539) 1 ?_ ?_ (ih' (2916*q+1539) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3081) 2 ?_ ?_ (b3 (3888*q+2053) 1 ?_ ?_ (ih' (3888*q+2053) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1541) 1 ?_ ?_ (ih' (2916*q+1541) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1543) 1 ?_ ?_ (ih' (2916*q+1543) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3089) 2 ?_ ?_ (b1 (3888*q+2059) 1 ?_ ?_ (ih' (3888*q+2059) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1545) 1 ?_ ?_ (ih' (2916*q+1545) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1547) 1 ?_ ?_ (ih' (2916*q+1547) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3097) 2 ?_ ?_ (b1 (7776*q+4129) 2 ?_ ?_ (b1 (10368*q+5505) 2 ?_ ?_ (b3 (6912*q+3669) 1 ?_ ?_ (b3 (4608*q+2445) 1 ?_ ?_ (b3 (3072*q+1629) 1 ?_ ?_ (ih' (3072*q+1629) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1549) 1 ?_ ?_ (ih' (2916*q+1549) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1551) 1 ?_ ?_ (ih' (2916*q+1551) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3105) 2 ?_ ?_ (b3 (3888*q+2069) 1 ?_ ?_ (ih' (3888*q+2069) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1553) 1 ?_ ?_ (ih' (2916*q+1553) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1555) 1 ?_ ?_ (ih' (2916*q+1555) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3113) 2 ?_ ?_ (b1 (3888*q+2075) 1 ?_ ?_ (ih' (3888*q+2075) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1557) 1 ?_ ?_ (ih' (2916*q+1557) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1559) 1 ?_ ?_ (ih' (2916*q+1559) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3121) 2 ?_ ?_ (b1 (7776*q+4161) 2 ?_ ?_ (b3 (5184*q+2773) 1 ?_ ?_ (b1 (6912*q+3697) 2 ?_ ?_ (b1 (9216*q+4929) 2 ?_ ?_ (b3 (6144*q+3285) 1 ?_ ?_ (b3 (4096*q+2189) 1 ?_ ?_ (ih' (4096*q+2189) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1561) 1 ?_ ?_ (ih' (2916*q+1561) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1563) 1 ?_ ?_ (ih' (2916*q+1563) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3129) 2 ?_ ?_ (b3 (3888*q+2085) 1 ?_ ?_ (ih' (3888*q+2085) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1565) 1 ?_ ?_ (ih' (2916*q+1565) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1567) 1 ?_ ?_ (ih' (2916*q+1567) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3137) 2 ?_ ?_ (b1 (3888*q+2091) 1 ?_ ?_ (ih' (3888*q+2091) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1569) 1 ?_ ?_ (ih' (2916*q+1569) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1571) 1 ?_ ?_ (ih' (2916*q+1571) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3145) 2 ?_ ?_ (b1 (7776*q+4193) 2 ?_ ?_ (b1 (5184*q+2795) 1 ?_ ?_ (b1 (3456*q+1863) 1 ?_ ?_ (ih' (3456*q+1863) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1573) 1 ?_ ?_ (ih' (2916*q+1573) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1575) 1 ?_ ?_ (ih' (2916*q+1575) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3153) 2 ?_ ?_ (b3 (3888*q+2101) 1 ?_ ?_ (ih' (3888*q+2101) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1577) 1 ?_ ?_ (ih' (2916*q+1577) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1579) 1 ?_ ?_ (ih' (2916*q+1579) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3161) 2 ?_ ?_ (b1 (3888*q+2107) 1 ?_ ?_ (ih' (3888*q+2107) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1581) 1 ?_ ?_ (ih' (2916*q+1581) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1583) 1 ?_ ?_ (ih' (2916*q+1583) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1585) 1 ?_ ?_ (ih' (2916*q+1585) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1587) 1 ?_ ?_ (ih' (2916*q+1587) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3177) 2 ?_ ?_ (b3 (3888*q+2117) 1 ?_ ?_ (ih' (3888*q+2117) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1589) 1 ?_ ?_ (ih' (2916*q+1589) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1591) 1 ?_ ?_ (ih' (2916*q+1591) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3185) 2 ?_ ?_ (b1 (3888*q+2123) 1 ?_ ?_ (ih' (3888*q+2123) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1593) 1 ?_ ?_ (ih' (2916*q+1593) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1595) 1 ?_ ?_ (ih' (2916*q+1595) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3193) 2 ?_ ?_ (b1 (7776*q+4257) 2 ?_ ?_ (b3 (5184*q+2837) 1 ?_ ?_ (b1 (3456*q+1891) 1 ?_ ?_ (ih' (3456*q+1891) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1597) 1 ?_ ?_ (ih' (2916*q+1597) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1599) 1 ?_ ?_ (ih' (2916*q+1599) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3201) 2 ?_ ?_ (b3 (3888*q+2133) 1 ?_ ?_ (ih' (3888*q+2133) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1601) 1 ?_ ?_ (ih' (2916*q+1601) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1603) 1 ?_ ?_ (ih' (2916*q+1603) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3209) 2 ?_ ?_ (b1 (3888*q+2139) 1 ?_ ?_ (ih' (3888*q+2139) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1605) 1 ?_ ?_ (ih' (2916*q+1605) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1607) 1 ?_ ?_ (ih' (2916*q+1607) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3217) 2 ?_ ?_ (b1 (7776*q+4289) 2 ?_ ?_ (b1 (5184*q+2859) 1 ?_ ?_ (b3 (3456*q+1905) 1 ?_ ?_ (ih' (3456*q+1905) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1609) 1 ?_ ?_ (ih' (2916*q+1609) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1611) 1 ?_ ?_ (ih' (2916*q+1611) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3225) 2 ?_ ?_ (b3 (3888*q+2149) 1 ?_ ?_ (ih' (3888*q+2149) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1613) 1 ?_ ?_ (ih' (2916*q+1613) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1615) 1 ?_ ?_ (ih' (2916*q+1615) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3233) 2 ?_ ?_ (b1 (3888*q+2155) 1 ?_ ?_ (ih' (3888*q+2155) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1617) 1 ?_ ?_ (ih' (2916*q+1617) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1619) 1 ?_ ?_ (ih' (2916*q+1619) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1621) 1 ?_ ?_ (ih' (2916*q+1621) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1623) 1 ?_ ?_ (ih' (2916*q+1623) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3249) 2 ?_ ?_ (b3 (3888*q+2165) 1 ?_ ?_ (ih' (3888*q+2165) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1625) 1 ?_ ?_ (ih' (2916*q+1625) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1627) 1 ?_ ?_ (ih' (2916*q+1627) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3257) 2 ?_ ?_ (b1 (3888*q+2171) 1 ?_ ?_ (ih' (3888*q+2171) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1629) 1 ?_ ?_ (ih' (2916*q+1629) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1631) 1 ?_ ?_ (ih' (2916*q+1631) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3265) 2 ?_ ?_ (b1 (7776*q+4353) 2 ?_ ?_ (b3 (5184*q+2901) 1 ?_ ?_ (b3 (3456*q+1933) 1 ?_ ?_ (ih' (3456*q+1933) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1633) 1 ?_ ?_ (ih' (2916*q+1633) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1635) 1 ?_ ?_ (ih' (2916*q+1635) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3273) 2 ?_ ?_ (b3 (3888*q+2181) 1 ?_ ?_ (ih' (3888*q+2181) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1637) 1 ?_ ?_ (ih' (2916*q+1637) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1639) 1 ?_ ?_ (ih' (2916*q+1639) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3281) 2 ?_ ?_ (b1 (3888*q+2187) 1 ?_ ?_ (ih' (3888*q+2187) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1641) 1 ?_ ?_ (ih' (2916*q+1641) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1643) 1 ?_ ?_ (ih' (2916*q+1643) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3289) 2 ?_ ?_ (b1 (7776*q+4385) 2 ?_ ?_ (b1 (5184*q+2923) 1 ?_ ?_ (b1 (6912*q+3897) 2 ?_ ?_ (b3 (4608*q+2597) 1 ?_ ?_ (b1 (3072*q+1731) 1 ?_ ?_ (ih' (3072*q+1731) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1645) 1 ?_ ?_ (ih' (2916*q+1645) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1647) 1 ?_ ?_ (ih' (2916*q+1647) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3297) 2 ?_ ?_ (b3 (3888*q+2197) 1 ?_ ?_ (ih' (3888*q+2197) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1649) 1 ?_ ?_ (ih' (2916*q+1649) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1651) 1 ?_ ?_ (ih' (2916*q+1651) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3305) 2 ?_ ?_ (b1 (3888*q+2203) 1 ?_ ?_ (ih' (3888*q+2203) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1653) 1 ?_ ?_ (ih' (2916*q+1653) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1655) 1 ?_ ?_ (ih' (2916*q+1655) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1657) 1 ?_ ?_ (ih' (2916*q+1657) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1659) 1 ?_ ?_ (ih' (2916*q+1659) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3321) 2 ?_ ?_ (b3 (3888*q+2213) 1 ?_ ?_ (ih' (3888*q+2213) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1661) 1 ?_ ?_ (ih' (2916*q+1661) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1663) 1 ?_ ?_ (ih' (2916*q+1663) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3329) 2 ?_ ?_ (b1 (3888*q+2219) 1 ?_ ?_ (ih' (3888*q+2219) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1665) 1 ?_ ?_ (ih' (2916*q+1665) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1667) 1 ?_ ?_ (ih' (2916*q+1667) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3337) 2 ?_ ?_ (b1 (7776*q+4449) 2 ?_ ?_ (b3 (5184*q+2965) 1 ?_ ?_ (b1 (6912*q+3953) 2 ?_ ?_ (b1 (4608*q+2635) 1 ?_ ?_ (b1 (6144*q+3513) 2 ?_ ?_ (b3 (4096*q+2341) 1 ?_ ?_ (ih' (4096*q+2341) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1669) 1 ?_ ?_ (ih' (2916*q+1669) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1671) 1 ?_ ?_ (ih' (2916*q+1671) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3345) 2 ?_ ?_ (b3 (3888*q+2229) 1 ?_ ?_ (ih' (3888*q+2229) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1673) 1 ?_ ?_ (ih' (2916*q+1673) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1675) 1 ?_ ?_ (ih' (2916*q+1675) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3353) 2 ?_ ?_ (b1 (3888*q+2235) 1 ?_ ?_ (ih' (3888*q+2235) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1677) 1 ?_ ?_ (ih' (2916*q+1677) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1679) 1 ?_ ?_ (ih' (2916*q+1679) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3361) 2 ?_ ?_ (b1 (7776*q+4481) 2 ?_ ?_ (b1 (5184*q+2987) 1 ?_ ?_ (b1 (3456*q+1991) 1 ?_ ?_ (ih' (3456*q+1991) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1681) 1 ?_ ?_ (ih' (2916*q+1681) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1683) 1 ?_ ?_ (ih' (2916*q+1683) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3369) 2 ?_ ?_ (b3 (3888*q+2245) 1 ?_ ?_ (ih' (3888*q+2245) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1685) 1 ?_ ?_ (ih' (2916*q+1685) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1687) 1 ?_ ?_ (ih' (2916*q+1687) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3377) 2 ?_ ?_ (b1 (3888*q+2251) 1 ?_ ?_ (ih' (3888*q+2251) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1689) 1 ?_ ?_ (ih' (2916*q+1689) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1691) 1 ?_ ?_ (ih' (2916*q+1691) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3385) 2 ?_ ?_ (b1 (7776*q+4513) 2 ?_ ?_ (b1 (10368*q+6017) 2 ?_ ?_ (b1 (6912*q+4011) 1 ?_ ?_ (b3 (4608*q+2673) 1 ?_ ?_ (b3 (3072*q+1781) 1 ?_ ?_ (ih' (3072*q+1781) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1693) 1 ?_ ?_ (ih' (2916*q+1693) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1695) 1 ?_ ?_ (ih' (2916*q+1695) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3393) 2 ?_ ?_ (b3 (3888*q+2261) 1 ?_ ?_ (ih' (3888*q+2261) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1697) 1 ?_ ?_ (ih' (2916*q+1697) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1699) 1 ?_ ?_ (ih' (2916*q+1699) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3401) 2 ?_ ?_ (b1 (3888*q+2267) 1 ?_ ?_ (ih' (3888*q+2267) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1701) 1 ?_ ?_ (ih' (2916*q+1701) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1703) 1 ?_ ?_ (ih' (2916*q+1703) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3409) 2 ?_ ?_ (b1 (7776*q+4545) 2 ?_ ?_ (b3 (5184*q+3029) 1 ?_ ?_ (b1 (3456*q+2019) 1 ?_ ?_ (ih' (3456*q+2019) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1705) 1 ?_ ?_ (ih' (2916*q+1705) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1707) 1 ?_ ?_ (ih' (2916*q+1707) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3417) 2 ?_ ?_ (b3 (3888*q+2277) 1 ?_ ?_ (ih' (3888*q+2277) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1709) 1 ?_ ?_ (ih' (2916*q+1709) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1711) 1 ?_ ?_ (ih' (2916*q+1711) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3425) 2 ?_ ?_ (b1 (3888*q+2283) 1 ?_ ?_ (ih' (3888*q+2283) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1713) 1 ?_ ?_ (ih' (2916*q+1713) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1715) 1 ?_ ?_ (ih' (2916*q+1715) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3433) 2 ?_ ?_ (b1 (7776*q+4577) 2 ?_ ?_ (b1 (5184*q+3051) 1 ?_ ?_ (b3 (3456*q+2033) 1 ?_ ?_ (ih' (3456*q+2033) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1717) 1 ?_ ?_ (ih' (2916*q+1717) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1719) 1 ?_ ?_ (ih' (2916*q+1719) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3441) 2 ?_ ?_ (b3 (3888*q+2293) 1 ?_ ?_ (ih' (3888*q+2293) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1721) 1 ?_ ?_ (ih' (2916*q+1721) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1723) 1 ?_ ?_ (ih' (2916*q+1723) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3449) 2 ?_ ?_ (b1 (3888*q+2299) 1 ?_ ?_ (ih' (3888*q+2299) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1725) 1 ?_ ?_ (ih' (2916*q+1725) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1727) 1 ?_ ?_ (ih' (2916*q+1727) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1729) 1 ?_ ?_ (ih' (2916*q+1729) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1731) 1 ?_ ?_ (ih' (2916*q+1731) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3465) 2 ?_ ?_ (b3 (3888*q+2309) 1 ?_ ?_ (ih' (3888*q+2309) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1733) 1 ?_ ?_ (ih' (2916*q+1733) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1735) 1 ?_ ?_ (ih' (2916*q+1735) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3473) 2 ?_ ?_ (b1 (3888*q+2315) 1 ?_ ?_ (ih' (3888*q+2315) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1737) 1 ?_ ?_ (ih' (2916*q+1737) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1739) 1 ?_ ?_ (ih' (2916*q+1739) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3481) 2 ?_ ?_ (b1 (7776*q+4641) 2 ?_ ?_ (b3 (5184*q+3093) 1 ?_ ?_ (b3 (3456*q+2061) 1 ?_ ?_ (ih' (3456*q+2061) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1741) 1 ?_ ?_ (ih' (2916*q+1741) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1743) 1 ?_ ?_ (ih' (2916*q+1743) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3489) 2 ?_ ?_ (b3 (3888*q+2325) 1 ?_ ?_ (ih' (3888*q+2325) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1745) 1 ?_ ?_ (ih' (2916*q+1745) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1747) 1 ?_ ?_ (ih' (2916*q+1747) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3497) 2 ?_ ?_ (b1 (3888*q+2331) 1 ?_ ?_ (ih' (3888*q+2331) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1749) 1 ?_ ?_ (ih' (2916*q+1749) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1751) 1 ?_ ?_ (ih' (2916*q+1751) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1753) 1 ?_ ?_ (ih' (2916*q+1753) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1755) 1 ?_ ?_ (ih' (2916*q+1755) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3513) 2 ?_ ?_ (b3 (3888*q+2341) 1 ?_ ?_ (ih' (3888*q+2341) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1757) 1 ?_ ?_ (ih' (2916*q+1757) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1759) 1 ?_ ?_ (ih' (2916*q+1759) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3521) 2 ?_ ?_ (b1 (3888*q+2347) 1 ?_ ?_ (ih' (3888*q+2347) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1761) 1 ?_ ?_ (ih' (2916*q+1761) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1763) 1 ?_ ?_ (ih' (2916*q+1763) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3529) 2 ?_ ?_ (b1 (7776*q+4705) 2 ?_ ?_ (b1 (10368*q+6273) 2 ?_ ?_ (b3 (6912*q+4181) 1 ?_ ?_ (b1 (4608*q+2787) 1 ?_ ?_ (b3 (3072*q+1857) 1 ?_ ?_ (ih' (3072*q+1857) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1765) 1 ?_ ?_ (ih' (2916*q+1765) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1767) 1 ?_ ?_ (ih' (2916*q+1767) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3537) 2 ?_ ?_ (b3 (3888*q+2357) 1 ?_ ?_ (ih' (3888*q+2357) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1769) 1 ?_ ?_ (ih' (2916*q+1769) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1771) 1 ?_ ?_ (ih' (2916*q+1771) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3545) 2 ?_ ?_ (b1 (3888*q+2363) 1 ?_ ?_ (ih' (3888*q+2363) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1773) 1 ?_ ?_ (ih' (2916*q+1773) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1775) 1 ?_ ?_ (ih' (2916*q+1775) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3553) 2 ?_ ?_ (b1 (7776*q+4737) 2 ?_ ?_ (b3 (5184*q+3157) 1 ?_ ?_ (b1 (6912*q+4209) 2 ?_ ?_ (b3 (4608*q+2805) 1 ?_ ?_ (b3 (3072*q+1869) 1 ?_ ?_ (ih' (3072*q+1869) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1777) 1 ?_ ?_ (ih' (2916*q+1777) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1779) 1 ?_ ?_ (ih' (2916*q+1779) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3561) 2 ?_ ?_ (b3 (3888*q+2373) 1 ?_ ?_ (ih' (3888*q+2373) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1781) 1 ?_ ?_ (ih' (2916*q+1781) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1783) 1 ?_ ?_ (ih' (2916*q+1783) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3569) 2 ?_ ?_ (b1 (3888*q+2379) 1 ?_ ?_ (ih' (3888*q+2379) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1785) 1 ?_ ?_ (ih' (2916*q+1785) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1787) 1 ?_ ?_ (ih' (2916*q+1787) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3577) 2 ?_ ?_ (b1 (7776*q+4769) 2 ?_ ?_ (b1 (5184*q+3179) 1 ?_ ?_ (b1 (3456*q+2119) 1 ?_ ?_ (ih' (3456*q+2119) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1789) 1 ?_ ?_ (ih' (2916*q+1789) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1791) 1 ?_ ?_ (ih' (2916*q+1791) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3585) 2 ?_ ?_ (b3 (3888*q+2389) 1 ?_ ?_ (ih' (3888*q+2389) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1793) 1 ?_ ?_ (ih' (2916*q+1793) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1795) 1 ?_ ?_ (ih' (2916*q+1795) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3593) 2 ?_ ?_ (b1 (3888*q+2395) 1 ?_ ?_ (ih' (3888*q+2395) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1797) 1 ?_ ?_ (ih' (2916*q+1797) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1799) 1 ?_ ?_ (ih' (2916*q+1799) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1801) 1 ?_ ?_ (ih' (2916*q+1801) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1803) 1 ?_ ?_ (ih' (2916*q+1803) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3609) 2 ?_ ?_ (b3 (3888*q+2405) 1 ?_ ?_ (ih' (3888*q+2405) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1805) 1 ?_ ?_ (ih' (2916*q+1805) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1807) 1 ?_ ?_ (ih' (2916*q+1807) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3617) 2 ?_ ?_ (b1 (3888*q+2411) 1 ?_ ?_ (ih' (3888*q+2411) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1809) 1 ?_ ?_ (ih' (2916*q+1809) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1811) 1 ?_ ?_ (ih' (2916*q+1811) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3625) 2 ?_ ?_ (b1 (7776*q+4833) 2 ?_ ?_ (b3 (5184*q+3221) 1 ?_ ?_ (b1 (3456*q+2147) 1 ?_ ?_ (ih' (3456*q+2147) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1813) 1 ?_ ?_ (ih' (2916*q+1813) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1815) 1 ?_ ?_ (ih' (2916*q+1815) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3633) 2 ?_ ?_ (b3 (3888*q+2421) 1 ?_ ?_ (ih' (3888*q+2421) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1817) 1 ?_ ?_ (ih' (2916*q+1817) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1819) 1 ?_ ?_ (ih' (2916*q+1819) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3641) 2 ?_ ?_ (b1 (3888*q+2427) 1 ?_ ?_ (ih' (3888*q+2427) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1821) 1 ?_ ?_ (ih' (2916*q+1821) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1823) 1 ?_ ?_ (ih' (2916*q+1823) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3649) 2 ?_ ?_ (b1 (7776*q+4865) 2 ?_ ?_ (b1 (5184*q+3243) 1 ?_ ?_ (b3 (3456*q+2161) 1 ?_ ?_ (ih' (3456*q+2161) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1825) 1 ?_ ?_ (ih' (2916*q+1825) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1827) 1 ?_ ?_ (ih' (2916*q+1827) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3657) 2 ?_ ?_ (b3 (3888*q+2437) 1 ?_ ?_ (ih' (3888*q+2437) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1829) 1 ?_ ?_ (ih' (2916*q+1829) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1831) 1 ?_ ?_ (ih' (2916*q+1831) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3665) 2 ?_ ?_ (b1 (3888*q+2443) 1 ?_ ?_ (ih' (3888*q+2443) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1833) 1 ?_ ?_ (ih' (2916*q+1833) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1835) 1 ?_ ?_ (ih' (2916*q+1835) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1837) 1 ?_ ?_ (ih' (2916*q+1837) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1839) 1 ?_ ?_ (ih' (2916*q+1839) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3681) 2 ?_ ?_ (b3 (3888*q+2453) 1 ?_ ?_ (ih' (3888*q+2453) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1841) 1 ?_ ?_ (ih' (2916*q+1841) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1843) 1 ?_ ?_ (ih' (2916*q+1843) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3689) 2 ?_ ?_ (b1 (3888*q+2459) 1 ?_ ?_ (ih' (3888*q+2459) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1845) 1 ?_ ?_ (ih' (2916*q+1845) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1847) 1 ?_ ?_ (ih' (2916*q+1847) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3697) 2 ?_ ?_ (b1 (7776*q+4929) 2 ?_ ?_ (b3 (5184*q+3285) 1 ?_ ?_ (b3 (3456*q+2189) 1 ?_ ?_ (ih' (3456*q+2189) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1849) 1 ?_ ?_ (ih' (2916*q+1849) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1851) 1 ?_ ?_ (ih' (2916*q+1851) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3705) 2 ?_ ?_ (b3 (3888*q+2469) 1 ?_ ?_ (ih' (3888*q+2469) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1853) 1 ?_ ?_ (ih' (2916*q+1853) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1855) 1 ?_ ?_ (ih' (2916*q+1855) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3713) 2 ?_ ?_ (b1 (3888*q+2475) 1 ?_ ?_ (ih' (3888*q+2475) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1857) 1 ?_ ?_ (ih' (2916*q+1857) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1859) 1 ?_ ?_ (ih' (2916*q+1859) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3721) 2 ?_ ?_ (b1 (7776*q+4961) 2 ?_ ?_ (b1 (5184*q+3307) 1 ?_ ?_ (b1 (6912*q+4409) 2 ?_ ?_ (b1 (4608*q+2939) 1 ?_ ?_ (b1 (3072*q+1959) 1 ?_ ?_ (ih' (3072*q+1959) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1861) 1 ?_ ?_ (ih' (2916*q+1861) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1863) 1 ?_ ?_ (ih' (2916*q+1863) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3729) 2 ?_ ?_ (b3 (3888*q+2485) 1 ?_ ?_ (ih' (3888*q+2485) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1865) 1 ?_ ?_ (ih' (2916*q+1865) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1867) 1 ?_ ?_ (ih' (2916*q+1867) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3737) 2 ?_ ?_ (b1 (3888*q+2491) 1 ?_ ?_ (ih' (3888*q+2491) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1869) 1 ?_ ?_ (ih' (2916*q+1869) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1871) 1 ?_ ?_ (ih' (2916*q+1871) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3745) 2 ?_ ?_ (b1 (7776*q+4993) 2 ?_ ?_ (b1 (10368*q+6657) 2 ?_ ?_ (b3 (6912*q+4437) 1 ?_ ?_ (b3 (4608*q+2957) 1 ?_ ?_ (b1 (3072*q+1971) 1 ?_ ?_ (ih' (3072*q+1971) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1873) 1 ?_ ?_ (ih' (2916*q+1873) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1875) 1 ?_ ?_ (ih' (2916*q+1875) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3753) 2 ?_ ?_ (b3 (3888*q+2501) 1 ?_ ?_ (ih' (3888*q+2501) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1877) 1 ?_ ?_ (ih' (2916*q+1877) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1879) 1 ?_ ?_ (ih' (2916*q+1879) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3761) 2 ?_ ?_ (b1 (3888*q+2507) 1 ?_ ?_ (ih' (3888*q+2507) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1881) 1 ?_ ?_ (ih' (2916*q+1881) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1883) 1 ?_ ?_ (ih' (2916*q+1883) ?_ ?_ ?_) <;> omega
+  · refine b1 (23328*q+15077) 4 ?_ ?_ (b1 (15552*q+10051) 1 ?_ ?_ (b1 (20736*q+13401) 2 ?_ ?_ (b3 (13824*q+8933) 1 ?_ ?_ (b1 (9216*q+5955) 1 ?_ ?_ (b3 (6144*q+3969) 1 ?_ ?_ (b3 (4096*q+2645) 1 ?_ ?_ (ih' (4096*q+2645) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1885) 1 ?_ ?_ (ih' (2916*q+1885) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1887) 1 ?_ ?_ (ih' (2916*q+1887) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3777) 2 ?_ ?_ (b3 (3888*q+2517) 1 ?_ ?_ (ih' (3888*q+2517) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1889) 1 ?_ ?_ (ih' (2916*q+1889) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1891) 1 ?_ ?_ (ih' (2916*q+1891) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3785) 2 ?_ ?_ (b1 (3888*q+2523) 1 ?_ ?_ (ih' (3888*q+2523) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1893) 1 ?_ ?_ (ih' (2916*q+1893) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1895) 1 ?_ ?_ (ih' (2916*q+1895) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3793) 2 ?_ ?_ (b1 (7776*q+5057) 2 ?_ ?_ (b1 (5184*q+3371) 1 ?_ ?_ (b1 (3456*q+2247) 1 ?_ ?_ (ih' (3456*q+2247) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1897) 1 ?_ ?_ (ih' (2916*q+1897) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1899) 1 ?_ ?_ (ih' (2916*q+1899) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3801) 2 ?_ ?_ (b3 (3888*q+2533) 1 ?_ ?_ (ih' (3888*q+2533) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1901) 1 ?_ ?_ (ih' (2916*q+1901) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1903) 1 ?_ ?_ (ih' (2916*q+1903) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3809) 2 ?_ ?_ (b1 (3888*q+2539) 1 ?_ ?_ (ih' (3888*q+2539) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1905) 1 ?_ ?_ (ih' (2916*q+1905) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1907) 1 ?_ ?_ (ih' (2916*q+1907) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3817) 2 ?_ ?_ (b1 (7776*q+5089) 2 ?_ ?_ (b1 (10368*q+6785) 2 ?_ ?_ (b1 (6912*q+4523) 1 ?_ ?_ (b1 (4608*q+3015) 1 ?_ ?_ (b3 (3072*q+2009) 1 ?_ ?_ (ih' (3072*q+2009) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1909) 1 ?_ ?_ (ih' (2916*q+1909) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1911) 1 ?_ ?_ (ih' (2916*q+1911) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3825) 2 ?_ ?_ (b3 (3888*q+2549) 1 ?_ ?_ (ih' (3888*q+2549) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1913) 1 ?_ ?_ (ih' (2916*q+1913) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1915) 1 ?_ ?_ (ih' (2916*q+1915) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3833) 2 ?_ ?_ (b1 (3888*q+2555) 1 ?_ ?_ (ih' (3888*q+2555) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1917) 1 ?_ ?_ (ih' (2916*q+1917) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1919) 1 ?_ ?_ (ih' (2916*q+1919) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3841) 2 ?_ ?_ (b1 (7776*q+5121) 2 ?_ ?_ (b3 (5184*q+3413) 1 ?_ ?_ (b1 (3456*q+2275) 1 ?_ ?_ (ih' (3456*q+2275) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1921) 1 ?_ ?_ (ih' (2916*q+1921) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1923) 1 ?_ ?_ (ih' (2916*q+1923) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3849) 2 ?_ ?_ (b3 (3888*q+2565) 1 ?_ ?_ (ih' (3888*q+2565) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1925) 1 ?_ ?_ (ih' (2916*q+1925) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1927) 1 ?_ ?_ (ih' (2916*q+1927) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3857) 2 ?_ ?_ (b1 (3888*q+2571) 1 ?_ ?_ (ih' (3888*q+2571) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1929) 1 ?_ ?_ (ih' (2916*q+1929) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1931) 1 ?_ ?_ (ih' (2916*q+1931) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3865) 2 ?_ ?_ (b1 (7776*q+5153) 2 ?_ ?_ (b1 (5184*q+3435) 1 ?_ ?_ (b3 (3456*q+2289) 1 ?_ ?_ (ih' (3456*q+2289) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1933) 1 ?_ ?_ (ih' (2916*q+1933) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1935) 1 ?_ ?_ (ih' (2916*q+1935) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3873) 2 ?_ ?_ (b3 (3888*q+2581) 1 ?_ ?_ (ih' (3888*q+2581) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1937) 1 ?_ ?_ (ih' (2916*q+1937) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1939) 1 ?_ ?_ (ih' (2916*q+1939) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3881) 2 ?_ ?_ (b1 (3888*q+2587) 1 ?_ ?_ (ih' (3888*q+2587) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1941) 1 ?_ ?_ (ih' (2916*q+1941) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1943) 1 ?_ ?_ (ih' (2916*q+1943) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1945) 1 ?_ ?_ (ih' (2916*q+1945) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1947) 1 ?_ ?_ (ih' (2916*q+1947) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3897) 2 ?_ ?_ (b3 (3888*q+2597) 1 ?_ ?_ (ih' (3888*q+2597) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1949) 1 ?_ ?_ (ih' (2916*q+1949) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1951) 1 ?_ ?_ (ih' (2916*q+1951) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3905) 2 ?_ ?_ (b1 (3888*q+2603) 1 ?_ ?_ (ih' (3888*q+2603) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1953) 1 ?_ ?_ (ih' (2916*q+1953) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1955) 1 ?_ ?_ (ih' (2916*q+1955) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3913) 2 ?_ ?_ (b1 (7776*q+5217) 2 ?_ ?_ (b3 (5184*q+3477) 1 ?_ ?_ (b3 (3456*q+2317) 1 ?_ ?_ (ih' (3456*q+2317) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+1957) 1 ?_ ?_ (ih' (2916*q+1957) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1959) 1 ?_ ?_ (ih' (2916*q+1959) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3921) 2 ?_ ?_ (b3 (3888*q+2613) 1 ?_ ?_ (ih' (3888*q+2613) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1961) 1 ?_ ?_ (ih' (2916*q+1961) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1963) 1 ?_ ?_ (ih' (2916*q+1963) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3929) 2 ?_ ?_ (b1 (3888*q+2619) 1 ?_ ?_ (ih' (3888*q+2619) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1965) 1 ?_ ?_ (ih' (2916*q+1965) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1967) 1 ?_ ?_ (ih' (2916*q+1967) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3937) 2 ?_ ?_ (b1 (7776*q+5249) 2 ?_ ?_ (b1 (5184*q+3499) 1 ?_ ?_ (b1 (6912*q+4665) 2 ?_ ?_ (b3 (4608*q+3109) 1 ?_ ?_ (b1 (6144*q+4145) 2 ?_ ?_ (b1 (4096*q+2763) 1 ?_ ?_ (ih' (4096*q+2763) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+1969) 1 ?_ ?_ (ih' (2916*q+1969) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1971) 1 ?_ ?_ (ih' (2916*q+1971) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3945) 2 ?_ ?_ (b3 (3888*q+2629) 1 ?_ ?_ (ih' (3888*q+2629) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1973) 1 ?_ ?_ (ih' (2916*q+1973) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1975) 1 ?_ ?_ (ih' (2916*q+1975) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3953) 2 ?_ ?_ (b1 (3888*q+2635) 1 ?_ ?_ (ih' (3888*q+2635) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1977) 1 ?_ ?_ (ih' (2916*q+1977) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1979) 1 ?_ ?_ (ih' (2916*q+1979) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+1981) 1 ?_ ?_ (ih' (2916*q+1981) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1983) 1 ?_ ?_ (ih' (2916*q+1983) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3969) 2 ?_ ?_ (b3 (3888*q+2645) 1 ?_ ?_ (ih' (3888*q+2645) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1985) 1 ?_ ?_ (ih' (2916*q+1985) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1987) 1 ?_ ?_ (ih' (2916*q+1987) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3977) 2 ?_ ?_ (b1 (3888*q+2651) 1 ?_ ?_ (ih' (3888*q+2651) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1989) 1 ?_ ?_ (ih' (2916*q+1989) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1991) 1 ?_ ?_ (ih' (2916*q+1991) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3985) 2 ?_ ?_ (b1 (7776*q+5313) 2 ?_ ?_ (b3 (5184*q+3541) 1 ?_ ?_ (b1 (6912*q+4721) 2 ?_ ?_ (b1 (4608*q+3147) 1 ?_ ?_ (b3 (3072*q+2097) 1 ?_ ?_ (ih' (3072*q+2097) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+1993) 1 ?_ ?_ (ih' (2916*q+1993) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1995) 1 ?_ ?_ (ih' (2916*q+1995) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+3993) 2 ?_ ?_ (b3 (3888*q+2661) 1 ?_ ?_ (ih' (3888*q+2661) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+1997) 1 ?_ ?_ (ih' (2916*q+1997) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+1999) 1 ?_ ?_ (ih' (2916*q+1999) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4001) 2 ?_ ?_ (b1 (3888*q+2667) 1 ?_ ?_ (ih' (3888*q+2667) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2001) 1 ?_ ?_ (ih' (2916*q+2001) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2003) 1 ?_ ?_ (ih' (2916*q+2003) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4009) 2 ?_ ?_ (b1 (7776*q+5345) 2 ?_ ?_ (b1 (5184*q+3563) 1 ?_ ?_ (b1 (3456*q+2375) 1 ?_ ?_ (ih' (3456*q+2375) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2005) 1 ?_ ?_ (ih' (2916*q+2005) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2007) 1 ?_ ?_ (ih' (2916*q+2007) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4017) 2 ?_ ?_ (b3 (3888*q+2677) 1 ?_ ?_ (ih' (3888*q+2677) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2009) 1 ?_ ?_ (ih' (2916*q+2009) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2011) 1 ?_ ?_ (ih' (2916*q+2011) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4025) 2 ?_ ?_ (b1 (3888*q+2683) 1 ?_ ?_ (ih' (3888*q+2683) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2013) 1 ?_ ?_ (ih' (2916*q+2013) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2015) 1 ?_ ?_ (ih' (2916*q+2015) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4033) 2 ?_ ?_ (b1 (7776*q+5377) 2 ?_ ?_ (b1 (10368*q+7169) 2 ?_ ?_ (b1 (6912*q+4779) 1 ?_ ?_ (b3 (4608*q+3185) 1 ?_ ?_ (b1 (3072*q+2123) 1 ?_ ?_ (ih' (3072*q+2123) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2017) 1 ?_ ?_ (ih' (2916*q+2017) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2019) 1 ?_ ?_ (ih' (2916*q+2019) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4041) 2 ?_ ?_ (b3 (3888*q+2693) 1 ?_ ?_ (ih' (3888*q+2693) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2021) 1 ?_ ?_ (ih' (2916*q+2021) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2023) 1 ?_ ?_ (ih' (2916*q+2023) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4049) 2 ?_ ?_ (b1 (3888*q+2699) 1 ?_ ?_ (ih' (3888*q+2699) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2025) 1 ?_ ?_ (ih' (2916*q+2025) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2027) 1 ?_ ?_ (ih' (2916*q+2027) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4057) 2 ?_ ?_ (b1 (7776*q+5409) 2 ?_ ?_ (b3 (5184*q+3605) 1 ?_ ?_ (b1 (3456*q+2403) 1 ?_ ?_ (ih' (3456*q+2403) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2029) 1 ?_ ?_ (ih' (2916*q+2029) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2031) 1 ?_ ?_ (ih' (2916*q+2031) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4065) 2 ?_ ?_ (b3 (3888*q+2709) 1 ?_ ?_ (ih' (3888*q+2709) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2033) 1 ?_ ?_ (ih' (2916*q+2033) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2035) 1 ?_ ?_ (ih' (2916*q+2035) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4073) 2 ?_ ?_ (b1 (3888*q+2715) 1 ?_ ?_ (ih' (3888*q+2715) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2037) 1 ?_ ?_ (ih' (2916*q+2037) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2039) 1 ?_ ?_ (ih' (2916*q+2039) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4081) 2 ?_ ?_ (b1 (7776*q+5441) 2 ?_ ?_ (b1 (5184*q+3627) 1 ?_ ?_ (b3 (3456*q+2417) 1 ?_ ?_ (ih' (3456*q+2417) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2041) 1 ?_ ?_ (ih' (2916*q+2041) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2043) 1 ?_ ?_ (ih' (2916*q+2043) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4089) 2 ?_ ?_ (b3 (3888*q+2725) 1 ?_ ?_ (ih' (3888*q+2725) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2045) 1 ?_ ?_ (ih' (2916*q+2045) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2047) 1 ?_ ?_ (ih' (2916*q+2047) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4097) 2 ?_ ?_ (b1 (3888*q+2731) 1 ?_ ?_ (ih' (3888*q+2731) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2049) 1 ?_ ?_ (ih' (2916*q+2049) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2051) 1 ?_ ?_ (ih' (2916*q+2051) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4105) 2 ?_ ?_ (b1 (7776*q+5473) 2 ?_ ?_ (b1 (10368*q+7297) 2 ?_ ?_ (b1 (13824*q+9729) 2 ?_ ?_ (b3 (9216*q+6485) 1 ?_ ?_ (b1 (6144*q+4323) 1 ?_ ?_ (b3 (4096*q+2881) 1 ?_ ?_ (ih' (4096*q+2881) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2053) 1 ?_ ?_ (ih' (2916*q+2053) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2055) 1 ?_ ?_ (ih' (2916*q+2055) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4113) 2 ?_ ?_ (b3 (3888*q+2741) 1 ?_ ?_ (ih' (3888*q+2741) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2057) 1 ?_ ?_ (ih' (2916*q+2057) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2059) 1 ?_ ?_ (ih' (2916*q+2059) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4121) 2 ?_ ?_ (b1 (3888*q+2747) 1 ?_ ?_ (ih' (3888*q+2747) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2061) 1 ?_ ?_ (ih' (2916*q+2061) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2063) 1 ?_ ?_ (ih' (2916*q+2063) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4129) 2 ?_ ?_ (b1 (7776*q+5505) 2 ?_ ?_ (b3 (5184*q+3669) 1 ?_ ?_ (b3 (3456*q+2445) 1 ?_ ?_ (ih' (3456*q+2445) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2065) 1 ?_ ?_ (ih' (2916*q+2065) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2067) 1 ?_ ?_ (ih' (2916*q+2067) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4137) 2 ?_ ?_ (b3 (3888*q+2757) 1 ?_ ?_ (ih' (3888*q+2757) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2069) 1 ?_ ?_ (ih' (2916*q+2069) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2071) 1 ?_ ?_ (ih' (2916*q+2071) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4145) 2 ?_ ?_ (b1 (3888*q+2763) 1 ?_ ?_ (ih' (3888*q+2763) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2073) 1 ?_ ?_ (ih' (2916*q+2073) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2075) 1 ?_ ?_ (ih' (2916*q+2075) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4153) 2 ?_ ?_ (b1 (7776*q+5537) 2 ?_ ?_ (b1 (5184*q+3691) 1 ?_ ?_ (b1 (6912*q+4921) 2 ?_ ?_ (b1 (9216*q+6561) 2 ?_ ?_ (b3 (6144*q+4373) 1 ?_ ?_ (b1 (4096*q+2915) 1 ?_ ?_ (ih' (4096*q+2915) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2077) 1 ?_ ?_ (ih' (2916*q+2077) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2079) 1 ?_ ?_ (ih' (2916*q+2079) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4161) 2 ?_ ?_ (b3 (3888*q+2773) 1 ?_ ?_ (ih' (3888*q+2773) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2081) 1 ?_ ?_ (ih' (2916*q+2081) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2083) 1 ?_ ?_ (ih' (2916*q+2083) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4169) 2 ?_ ?_ (b1 (3888*q+2779) 1 ?_ ?_ (ih' (3888*q+2779) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2085) 1 ?_ ?_ (ih' (2916*q+2085) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2087) 1 ?_ ?_ (ih' (2916*q+2087) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4177) 2 ?_ ?_ (b1 (7776*q+5569) 2 ?_ ?_ (b1 (10368*q+7425) 2 ?_ ?_ (b3 (6912*q+4949) 1 ?_ ?_ (b1 (4608*q+3299) 1 ?_ ?_ (b1 (3072*q+2199) 1 ?_ ?_ (ih' (3072*q+2199) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2089) 1 ?_ ?_ (ih' (2916*q+2089) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2091) 1 ?_ ?_ (ih' (2916*q+2091) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4185) 2 ?_ ?_ (b3 (3888*q+2789) 1 ?_ ?_ (ih' (3888*q+2789) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2093) 1 ?_ ?_ (ih' (2916*q+2093) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2095) 1 ?_ ?_ (ih' (2916*q+2095) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4193) 2 ?_ ?_ (b1 (3888*q+2795) 1 ?_ ?_ (ih' (3888*q+2795) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2097) 1 ?_ ?_ (ih' (2916*q+2097) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2099) 1 ?_ ?_ (ih' (2916*q+2099) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4201) 2 ?_ ?_ (b1 (7776*q+5601) 2 ?_ ?_ (b3 (5184*q+3733) 1 ?_ ?_ (b1 (6912*q+4977) 2 ?_ ?_ (b3 (4608*q+3317) 1 ?_ ?_ (b1 (3072*q+2211) 1 ?_ ?_ (ih' (3072*q+2211) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2101) 1 ?_ ?_ (ih' (2916*q+2101) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2103) 1 ?_ ?_ (ih' (2916*q+2103) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4209) 2 ?_ ?_ (b3 (3888*q+2805) 1 ?_ ?_ (ih' (3888*q+2805) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2105) 1 ?_ ?_ (ih' (2916*q+2105) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2107) 1 ?_ ?_ (ih' (2916*q+2107) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4217) 2 ?_ ?_ (b1 (3888*q+2811) 1 ?_ ?_ (ih' (3888*q+2811) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2109) 1 ?_ ?_ (ih' (2916*q+2109) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2111) 1 ?_ ?_ (ih' (2916*q+2111) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4225) 2 ?_ ?_ (b1 (7776*q+5633) 2 ?_ ?_ (b1 (5184*q+3755) 1 ?_ ?_ (b1 (3456*q+2503) 1 ?_ ?_ (ih' (3456*q+2503) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2113) 1 ?_ ?_ (ih' (2916*q+2113) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2115) 1 ?_ ?_ (ih' (2916*q+2115) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4233) 2 ?_ ?_ (b3 (3888*q+2821) 1 ?_ ?_ (ih' (3888*q+2821) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2117) 1 ?_ ?_ (ih' (2916*q+2117) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2119) 1 ?_ ?_ (ih' (2916*q+2119) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4241) 2 ?_ ?_ (b1 (3888*q+2827) 1 ?_ ?_ (ih' (3888*q+2827) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2121) 1 ?_ ?_ (ih' (2916*q+2121) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2123) 1 ?_ ?_ (ih' (2916*q+2123) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4249) 2 ?_ ?_ (b1 (7776*q+5665) 2 ?_ ?_ (b1 (10368*q+7553) 2 ?_ ?_ (b1 (6912*q+5035) 1 ?_ ?_ (b1 (9216*q+6713) 2 ?_ ?_ (b1 (6144*q+4475) 1 ?_ ?_ (b1 (4096*q+2983) 1 ?_ ?_ (ih' (4096*q+2983) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2125) 1 ?_ ?_ (ih' (2916*q+2125) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2127) 1 ?_ ?_ (ih' (2916*q+2127) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4257) 2 ?_ ?_ (b3 (3888*q+2837) 1 ?_ ?_ (ih' (3888*q+2837) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2129) 1 ?_ ?_ (ih' (2916*q+2129) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2131) 1 ?_ ?_ (ih' (2916*q+2131) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4265) 2 ?_ ?_ (b1 (3888*q+2843) 1 ?_ ?_ (ih' (3888*q+2843) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2133) 1 ?_ ?_ (ih' (2916*q+2133) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2135) 1 ?_ ?_ (ih' (2916*q+2135) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4273) 2 ?_ ?_ (b1 (7776*q+5697) 2 ?_ ?_ (b3 (5184*q+3797) 1 ?_ ?_ (b1 (3456*q+2531) 1 ?_ ?_ (ih' (3456*q+2531) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2137) 1 ?_ ?_ (ih' (2916*q+2137) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2139) 1 ?_ ?_ (ih' (2916*q+2139) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4281) 2 ?_ ?_ (b3 (3888*q+2853) 1 ?_ ?_ (ih' (3888*q+2853) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2141) 1 ?_ ?_ (ih' (2916*q+2141) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2143) 1 ?_ ?_ (ih' (2916*q+2143) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4289) 2 ?_ ?_ (b1 (3888*q+2859) 1 ?_ ?_ (ih' (3888*q+2859) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2145) 1 ?_ ?_ (ih' (2916*q+2145) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2147) 1 ?_ ?_ (ih' (2916*q+2147) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4297) 2 ?_ ?_ (b1 (7776*q+5729) 2 ?_ ?_ (b1 (5184*q+3819) 1 ?_ ?_ (b3 (3456*q+2545) 1 ?_ ?_ (ih' (3456*q+2545) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2149) 1 ?_ ?_ (ih' (2916*q+2149) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2151) 1 ?_ ?_ (ih' (2916*q+2151) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4305) 2 ?_ ?_ (b3 (3888*q+2869) 1 ?_ ?_ (ih' (3888*q+2869) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2153) 1 ?_ ?_ (ih' (2916*q+2153) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2155) 1 ?_ ?_ (ih' (2916*q+2155) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4313) 2 ?_ ?_ (b1 (3888*q+2875) 1 ?_ ?_ (ih' (3888*q+2875) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2157) 1 ?_ ?_ (ih' (2916*q+2157) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2159) 1 ?_ ?_ (ih' (2916*q+2159) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4321) 2 ?_ ?_ (b1 (7776*q+5761) 2 ?_ ?_ (b1 (10368*q+7681) 2 ?_ ?_ (b1 (13824*q+10241) 2 ?_ ?_ (b1 (9216*q+6827) 1 ?_ ?_ (b1 (6144*q+4551) 1 ?_ ?_ (b3 (4096*q+3033) 1 ?_ ?_ (ih' (4096*q+3033) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2161) 1 ?_ ?_ (ih' (2916*q+2161) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2163) 1 ?_ ?_ (ih' (2916*q+2163) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4329) 2 ?_ ?_ (b3 (3888*q+2885) 1 ?_ ?_ (ih' (3888*q+2885) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2165) 1 ?_ ?_ (ih' (2916*q+2165) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2167) 1 ?_ ?_ (ih' (2916*q+2167) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4337) 2 ?_ ?_ (b1 (3888*q+2891) 1 ?_ ?_ (ih' (3888*q+2891) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2169) 1 ?_ ?_ (ih' (2916*q+2169) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2171) 1 ?_ ?_ (ih' (2916*q+2171) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4345) 2 ?_ ?_ (b1 (7776*q+5793) 2 ?_ ?_ (b3 (5184*q+3861) 1 ?_ ?_ (b3 (3456*q+2573) 1 ?_ ?_ (ih' (3456*q+2573) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2173) 1 ?_ ?_ (ih' (2916*q+2173) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2175) 1 ?_ ?_ (ih' (2916*q+2175) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4353) 2 ?_ ?_ (b3 (3888*q+2901) 1 ?_ ?_ (ih' (3888*q+2901) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2177) 1 ?_ ?_ (ih' (2916*q+2177) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2179) 1 ?_ ?_ (ih' (2916*q+2179) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4361) 2 ?_ ?_ (b1 (3888*q+2907) 1 ?_ ?_ (ih' (3888*q+2907) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2181) 1 ?_ ?_ (ih' (2916*q+2181) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2183) 1 ?_ ?_ (ih' (2916*q+2183) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4369) 2 ?_ ?_ (b1 (7776*q+5825) 2 ?_ ?_ (b1 (5184*q+3883) 1 ?_ ?_ (b1 (6912*q+5177) 2 ?_ ?_ (b1 (4608*q+3451) 1 ?_ ?_ (b1 (6144*q+4601) 2 ?_ ?_ (b1 (4096*q+3067) 1 ?_ ?_ (ih' (4096*q+3067) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2185) 1 ?_ ?_ (ih' (2916*q+2185) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2187) 1 ?_ ?_ (ih' (2916*q+2187) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4377) 2 ?_ ?_ (b3 (3888*q+2917) 1 ?_ ?_ (ih' (3888*q+2917) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2189) 1 ?_ ?_ (ih' (2916*q+2189) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2191) 1 ?_ ?_ (ih' (2916*q+2191) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4385) 2 ?_ ?_ (b1 (3888*q+2923) 1 ?_ ?_ (ih' (3888*q+2923) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2193) 1 ?_ ?_ (ih' (2916*q+2193) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2195) 1 ?_ ?_ (ih' (2916*q+2195) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4393) 2 ?_ ?_ (b1 (7776*q+5857) 2 ?_ ?_ (b1 (10368*q+7809) 2 ?_ ?_ (b3 (6912*q+5205) 1 ?_ ?_ (b3 (4608*q+3469) 1 ?_ ?_ (b1 (6144*q+4625) 2 ?_ ?_ (b1 (4096*q+3083) 1 ?_ ?_ (ih' (4096*q+3083) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2197) 1 ?_ ?_ (ih' (2916*q+2197) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2199) 1 ?_ ?_ (ih' (2916*q+2199) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4401) 2 ?_ ?_ (b3 (3888*q+2933) 1 ?_ ?_ (ih' (3888*q+2933) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2201) 1 ?_ ?_ (ih' (2916*q+2201) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2203) 1 ?_ ?_ (ih' (2916*q+2203) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4409) 2 ?_ ?_ (b1 (3888*q+2939) 1 ?_ ?_ (ih' (3888*q+2939) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2205) 1 ?_ ?_ (ih' (2916*q+2205) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2207) 1 ?_ ?_ (ih' (2916*q+2207) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2209) 1 ?_ ?_ (ih' (2916*q+2209) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2211) 1 ?_ ?_ (ih' (2916*q+2211) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4425) 2 ?_ ?_ (b3 (3888*q+2949) 1 ?_ ?_ (ih' (3888*q+2949) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2213) 1 ?_ ?_ (ih' (2916*q+2213) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2215) 1 ?_ ?_ (ih' (2916*q+2215) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4433) 2 ?_ ?_ (b1 (3888*q+2955) 1 ?_ ?_ (ih' (3888*q+2955) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2217) 1 ?_ ?_ (ih' (2916*q+2217) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2219) 1 ?_ ?_ (ih' (2916*q+2219) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4441) 2 ?_ ?_ (b1 (7776*q+5921) 2 ?_ ?_ (b1 (5184*q+3947) 1 ?_ ?_ (b1 (3456*q+2631) 1 ?_ ?_ (ih' (3456*q+2631) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2221) 1 ?_ ?_ (ih' (2916*q+2221) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2223) 1 ?_ ?_ (ih' (2916*q+2223) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4449) 2 ?_ ?_ (b3 (3888*q+2965) 1 ?_ ?_ (ih' (3888*q+2965) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2225) 1 ?_ ?_ (ih' (2916*q+2225) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2227) 1 ?_ ?_ (ih' (2916*q+2227) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4457) 2 ?_ ?_ (b1 (3888*q+2971) 1 ?_ ?_ (ih' (3888*q+2971) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2229) 1 ?_ ?_ (ih' (2916*q+2229) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2231) 1 ?_ ?_ (ih' (2916*q+2231) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4465) 2 ?_ ?_ (b1 (7776*q+5953) 2 ?_ ?_ (b1 (10368*q+7937) 2 ?_ ?_ (b1 (6912*q+5291) 1 ?_ ?_ (b1 (4608*q+3527) 1 ?_ ?_ (b1 (3072*q+2351) 1 ?_ ?_ (ih' (3072*q+2351) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2233) 1 ?_ ?_ (ih' (2916*q+2233) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2235) 1 ?_ ?_ (ih' (2916*q+2235) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4473) 2 ?_ ?_ (b3 (3888*q+2981) 1 ?_ ?_ (ih' (3888*q+2981) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2237) 1 ?_ ?_ (ih' (2916*q+2237) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2239) 1 ?_ ?_ (ih' (2916*q+2239) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4481) 2 ?_ ?_ (b1 (3888*q+2987) 1 ?_ ?_ (ih' (3888*q+2987) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2241) 1 ?_ ?_ (ih' (2916*q+2241) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2243) 1 ?_ ?_ (ih' (2916*q+2243) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4489) 2 ?_ ?_ (b1 (7776*q+5985) 2 ?_ ?_ (b3 (5184*q+3989) 1 ?_ ?_ (b1 (3456*q+2659) 1 ?_ ?_ (ih' (3456*q+2659) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2245) 1 ?_ ?_ (ih' (2916*q+2245) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2247) 1 ?_ ?_ (ih' (2916*q+2247) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4497) 2 ?_ ?_ (b3 (3888*q+2997) 1 ?_ ?_ (ih' (3888*q+2997) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2249) 1 ?_ ?_ (ih' (2916*q+2249) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2251) 1 ?_ ?_ (ih' (2916*q+2251) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4505) 2 ?_ ?_ (b1 (3888*q+3003) 1 ?_ ?_ (ih' (3888*q+3003) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2253) 1 ?_ ?_ (ih' (2916*q+2253) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2255) 1 ?_ ?_ (ih' (2916*q+2255) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4513) 2 ?_ ?_ (b1 (7776*q+6017) 2 ?_ ?_ (b1 (5184*q+4011) 1 ?_ ?_ (b3 (3456*q+2673) 1 ?_ ?_ (ih' (3456*q+2673) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2257) 1 ?_ ?_ (ih' (2916*q+2257) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2259) 1 ?_ ?_ (ih' (2916*q+2259) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4521) 2 ?_ ?_ (b3 (3888*q+3013) 1 ?_ ?_ (ih' (3888*q+3013) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2261) 1 ?_ ?_ (ih' (2916*q+2261) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2263) 1 ?_ ?_ (ih' (2916*q+2263) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4529) 2 ?_ ?_ (b1 (3888*q+3019) 1 ?_ ?_ (ih' (3888*q+3019) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2265) 1 ?_ ?_ (ih' (2916*q+2265) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2267) 1 ?_ ?_ (ih' (2916*q+2267) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2269) 1 ?_ ?_ (ih' (2916*q+2269) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2271) 1 ?_ ?_ (ih' (2916*q+2271) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4545) 2 ?_ ?_ (b3 (3888*q+3029) 1 ?_ ?_ (ih' (3888*q+3029) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2273) 1 ?_ ?_ (ih' (2916*q+2273) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2275) 1 ?_ ?_ (ih' (2916*q+2275) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4553) 2 ?_ ?_ (b1 (3888*q+3035) 1 ?_ ?_ (ih' (3888*q+3035) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2277) 1 ?_ ?_ (ih' (2916*q+2277) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2279) 1 ?_ ?_ (ih' (2916*q+2279) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4561) 2 ?_ ?_ (b1 (7776*q+6081) 2 ?_ ?_ (b3 (5184*q+4053) 1 ?_ ?_ (b3 (3456*q+2701) 1 ?_ ?_ (ih' (3456*q+2701) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2281) 1 ?_ ?_ (ih' (2916*q+2281) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2283) 1 ?_ ?_ (ih' (2916*q+2283) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4569) 2 ?_ ?_ (b3 (3888*q+3045) 1 ?_ ?_ (ih' (3888*q+3045) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2285) 1 ?_ ?_ (ih' (2916*q+2285) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2287) 1 ?_ ?_ (ih' (2916*q+2287) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4577) 2 ?_ ?_ (b1 (3888*q+3051) 1 ?_ ?_ (ih' (3888*q+3051) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2289) 1 ?_ ?_ (ih' (2916*q+2289) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2291) 1 ?_ ?_ (ih' (2916*q+2291) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4585) 2 ?_ ?_ (b1 (7776*q+6113) 2 ?_ ?_ (b1 (5184*q+4075) 1 ?_ ?_ (b1 (6912*q+5433) 2 ?_ ?_ (b3 (4608*q+3621) 1 ?_ ?_ (b3 (3072*q+2413) 1 ?_ ?_ (ih' (3072*q+2413) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2293) 1 ?_ ?_ (ih' (2916*q+2293) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2295) 1 ?_ ?_ (ih' (2916*q+2295) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4593) 2 ?_ ?_ (b3 (3888*q+3061) 1 ?_ ?_ (ih' (3888*q+3061) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2297) 1 ?_ ?_ (ih' (2916*q+2297) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2299) 1 ?_ ?_ (ih' (2916*q+2299) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4601) 2 ?_ ?_ (b1 (3888*q+3067) 1 ?_ ?_ (ih' (3888*q+3067) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2301) 1 ?_ ?_ (ih' (2916*q+2301) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2303) 1 ?_ ?_ (ih' (2916*q+2303) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4609) 2 ?_ ?_ (b1 (7776*q+6145) 2 ?_ ?_ (b1 (10368*q+8193) 2 ?_ ?_ (b3 (6912*q+5461) 1 ?_ ?_ (b1 (9216*q+7281) 2 ?_ ?_ (b3 (6144*q+4853) 1 ?_ ?_ (b1 (4096*q+3235) 1 ?_ ?_ (ih' (4096*q+3235) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2305) 1 ?_ ?_ (ih' (2916*q+2305) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2307) 1 ?_ ?_ (ih' (2916*q+2307) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4617) 2 ?_ ?_ (b3 (3888*q+3077) 1 ?_ ?_ (ih' (3888*q+3077) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2309) 1 ?_ ?_ (ih' (2916*q+2309) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2311) 1 ?_ ?_ (ih' (2916*q+2311) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4625) 2 ?_ ?_ (b1 (3888*q+3083) 1 ?_ ?_ (ih' (3888*q+3083) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2313) 1 ?_ ?_ (ih' (2916*q+2313) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2315) 1 ?_ ?_ (ih' (2916*q+2315) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4633) 2 ?_ ?_ (b1 (7776*q+6177) 2 ?_ ?_ (b3 (5184*q+4117) 1 ?_ ?_ (b1 (6912*q+5489) 2 ?_ ?_ (b1 (4608*q+3659) 1 ?_ ?_ (b1 (3072*q+2439) 1 ?_ ?_ (ih' (3072*q+2439) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2317) 1 ?_ ?_ (ih' (2916*q+2317) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2319) 1 ?_ ?_ (ih' (2916*q+2319) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4641) 2 ?_ ?_ (b3 (3888*q+3093) 1 ?_ ?_ (ih' (3888*q+3093) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2321) 1 ?_ ?_ (ih' (2916*q+2321) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2323) 1 ?_ ?_ (ih' (2916*q+2323) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4649) 2 ?_ ?_ (b1 (3888*q+3099) 1 ?_ ?_ (ih' (3888*q+3099) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2325) 1 ?_ ?_ (ih' (2916*q+2325) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2327) 1 ?_ ?_ (ih' (2916*q+2327) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4657) 2 ?_ ?_ (b1 (7776*q+6209) 2 ?_ ?_ (b1 (5184*q+4139) 1 ?_ ?_ (b1 (3456*q+2759) 1 ?_ ?_ (ih' (3456*q+2759) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2329) 1 ?_ ?_ (ih' (2916*q+2329) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2331) 1 ?_ ?_ (ih' (2916*q+2331) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4665) 2 ?_ ?_ (b3 (3888*q+3109) 1 ?_ ?_ (ih' (3888*q+3109) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2333) 1 ?_ ?_ (ih' (2916*q+2333) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2335) 1 ?_ ?_ (ih' (2916*q+2335) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4673) 2 ?_ ?_ (b1 (3888*q+3115) 1 ?_ ?_ (ih' (3888*q+3115) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2337) 1 ?_ ?_ (ih' (2916*q+2337) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2339) 1 ?_ ?_ (ih' (2916*q+2339) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4681) 2 ?_ ?_ (b1 (7776*q+6241) 2 ?_ ?_ (b1 (10368*q+8321) 2 ?_ ?_ (b1 (6912*q+5547) 1 ?_ ?_ (b3 (4608*q+3697) 1 ?_ ?_ (b1 (6144*q+4929) 2 ?_ ?_ (b3 (4096*q+3285) 1 ?_ ?_ (ih' (4096*q+3285) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2341) 1 ?_ ?_ (ih' (2916*q+2341) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2343) 1 ?_ ?_ (ih' (2916*q+2343) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4689) 2 ?_ ?_ (b3 (3888*q+3125) 1 ?_ ?_ (ih' (3888*q+3125) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2345) 1 ?_ ?_ (ih' (2916*q+2345) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2347) 1 ?_ ?_ (ih' (2916*q+2347) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4697) 2 ?_ ?_ (b1 (3888*q+3131) 1 ?_ ?_ (ih' (3888*q+3131) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2349) 1 ?_ ?_ (ih' (2916*q+2349) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2351) 1 ?_ ?_ (ih' (2916*q+2351) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4705) 2 ?_ ?_ (b1 (7776*q+6273) 2 ?_ ?_ (b3 (5184*q+4181) 1 ?_ ?_ (b1 (3456*q+2787) 1 ?_ ?_ (ih' (3456*q+2787) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2353) 1 ?_ ?_ (ih' (2916*q+2353) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2355) 1 ?_ ?_ (ih' (2916*q+2355) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4713) 2 ?_ ?_ (b3 (3888*q+3141) 1 ?_ ?_ (ih' (3888*q+3141) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2357) 1 ?_ ?_ (ih' (2916*q+2357) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2359) 1 ?_ ?_ (ih' (2916*q+2359) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4721) 2 ?_ ?_ (b1 (3888*q+3147) 1 ?_ ?_ (ih' (3888*q+3147) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2361) 1 ?_ ?_ (ih' (2916*q+2361) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2363) 1 ?_ ?_ (ih' (2916*q+2363) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4729) 2 ?_ ?_ (b1 (7776*q+6305) 2 ?_ ?_ (b1 (5184*q+4203) 1 ?_ ?_ (b3 (3456*q+2801) 1 ?_ ?_ (ih' (3456*q+2801) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2365) 1 ?_ ?_ (ih' (2916*q+2365) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2367) 1 ?_ ?_ (ih' (2916*q+2367) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4737) 2 ?_ ?_ (b3 (3888*q+3157) 1 ?_ ?_ (ih' (3888*q+3157) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2369) 1 ?_ ?_ (ih' (2916*q+2369) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2371) 1 ?_ ?_ (ih' (2916*q+2371) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4745) 2 ?_ ?_ (b1 (3888*q+3163) 1 ?_ ?_ (ih' (3888*q+3163) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2373) 1 ?_ ?_ (ih' (2916*q+2373) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2375) 1 ?_ ?_ (ih' (2916*q+2375) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2377) 1 ?_ ?_ (ih' (2916*q+2377) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2379) 1 ?_ ?_ (ih' (2916*q+2379) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4761) 2 ?_ ?_ (b3 (3888*q+3173) 1 ?_ ?_ (ih' (3888*q+3173) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2381) 1 ?_ ?_ (ih' (2916*q+2381) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2383) 1 ?_ ?_ (ih' (2916*q+2383) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4769) 2 ?_ ?_ (b1 (3888*q+3179) 1 ?_ ?_ (ih' (3888*q+3179) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2385) 1 ?_ ?_ (ih' (2916*q+2385) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2387) 1 ?_ ?_ (ih' (2916*q+2387) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4777) 2 ?_ ?_ (b1 (7776*q+6369) 2 ?_ ?_ (b3 (5184*q+4245) 1 ?_ ?_ (b3 (3456*q+2829) 1 ?_ ?_ (ih' (3456*q+2829) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2389) 1 ?_ ?_ (ih' (2916*q+2389) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2391) 1 ?_ ?_ (ih' (2916*q+2391) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4785) 2 ?_ ?_ (b3 (3888*q+3189) 1 ?_ ?_ (ih' (3888*q+3189) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2393) 1 ?_ ?_ (ih' (2916*q+2393) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2395) 1 ?_ ?_ (ih' (2916*q+2395) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4793) 2 ?_ ?_ (b1 (3888*q+3195) 1 ?_ ?_ (ih' (3888*q+3195) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2397) 1 ?_ ?_ (ih' (2916*q+2397) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2399) 1 ?_ ?_ (ih' (2916*q+2399) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2401) 1 ?_ ?_ (ih' (2916*q+2401) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2403) 1 ?_ ?_ (ih' (2916*q+2403) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4809) 2 ?_ ?_ (b3 (3888*q+3205) 1 ?_ ?_ (ih' (3888*q+3205) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2405) 1 ?_ ?_ (ih' (2916*q+2405) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2407) 1 ?_ ?_ (ih' (2916*q+2407) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4817) 2 ?_ ?_ (b1 (3888*q+3211) 1 ?_ ?_ (ih' (3888*q+3211) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2409) 1 ?_ ?_ (ih' (2916*q+2409) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2411) 1 ?_ ?_ (ih' (2916*q+2411) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4825) 2 ?_ ?_ (b1 (7776*q+6433) 2 ?_ ?_ (b1 (10368*q+8577) 2 ?_ ?_ (b3 (6912*q+5717) 1 ?_ ?_ (b1 (4608*q+3811) 1 ?_ ?_ (b1 (6144*q+5081) 2 ?_ ?_ (b1 (4096*q+3387) 1 ?_ ?_ (ih' (4096*q+3387) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2413) 1 ?_ ?_ (ih' (2916*q+2413) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2415) 1 ?_ ?_ (ih' (2916*q+2415) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4833) 2 ?_ ?_ (b3 (3888*q+3221) 1 ?_ ?_ (ih' (3888*q+3221) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2417) 1 ?_ ?_ (ih' (2916*q+2417) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2419) 1 ?_ ?_ (ih' (2916*q+2419) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4841) 2 ?_ ?_ (b1 (3888*q+3227) 1 ?_ ?_ (ih' (3888*q+3227) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2421) 1 ?_ ?_ (ih' (2916*q+2421) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2423) 1 ?_ ?_ (ih' (2916*q+2423) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4849) 2 ?_ ?_ (b1 (7776*q+6465) 2 ?_ ?_ (b3 (5184*q+4309) 1 ?_ ?_ (b1 (6912*q+5745) 2 ?_ ?_ (b3 (4608*q+3829) 1 ?_ ?_ (b1 (6144*q+5105) 2 ?_ ?_ (b1 (4096*q+3403) 1 ?_ ?_ (ih' (4096*q+3403) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2425) 1 ?_ ?_ (ih' (2916*q+2425) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2427) 1 ?_ ?_ (ih' (2916*q+2427) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4857) 2 ?_ ?_ (b3 (3888*q+3237) 1 ?_ ?_ (ih' (3888*q+3237) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2429) 1 ?_ ?_ (ih' (2916*q+2429) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2431) 1 ?_ ?_ (ih' (2916*q+2431) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4865) 2 ?_ ?_ (b1 (3888*q+3243) 1 ?_ ?_ (ih' (3888*q+3243) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2433) 1 ?_ ?_ (ih' (2916*q+2433) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2435) 1 ?_ ?_ (ih' (2916*q+2435) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4873) 2 ?_ ?_ (b1 (7776*q+6497) 2 ?_ ?_ (b1 (5184*q+4331) 1 ?_ ?_ (b1 (3456*q+2887) 1 ?_ ?_ (ih' (3456*q+2887) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2437) 1 ?_ ?_ (ih' (2916*q+2437) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2439) 1 ?_ ?_ (ih' (2916*q+2439) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4881) 2 ?_ ?_ (b3 (3888*q+3253) 1 ?_ ?_ (ih' (3888*q+3253) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2441) 1 ?_ ?_ (ih' (2916*q+2441) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2443) 1 ?_ ?_ (ih' (2916*q+2443) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4889) 2 ?_ ?_ (b1 (3888*q+3259) 1 ?_ ?_ (ih' (3888*q+3259) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2445) 1 ?_ ?_ (ih' (2916*q+2445) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2447) 1 ?_ ?_ (ih' (2916*q+2447) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4897) 2 ?_ ?_ (b1 (7776*q+6529) 2 ?_ ?_ (b1 (10368*q+8705) 2 ?_ ?_ (b1 (6912*q+5803) 1 ?_ ?_ (b1 (9216*q+7737) 2 ?_ ?_ (b3 (6144*q+5157) 1 ?_ ?_ (b3 (4096*q+3437) 1 ?_ ?_ (ih' (4096*q+3437) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2449) 1 ?_ ?_ (ih' (2916*q+2449) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2451) 1 ?_ ?_ (ih' (2916*q+2451) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4905) 2 ?_ ?_ (b3 (3888*q+3269) 1 ?_ ?_ (ih' (3888*q+3269) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2453) 1 ?_ ?_ (ih' (2916*q+2453) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2455) 1 ?_ ?_ (ih' (2916*q+2455) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4913) 2 ?_ ?_ (b1 (3888*q+3275) 1 ?_ ?_ (ih' (3888*q+3275) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2457) 1 ?_ ?_ (ih' (2916*q+2457) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2459) 1 ?_ ?_ (ih' (2916*q+2459) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4921) 2 ?_ ?_ (b1 (7776*q+6561) 2 ?_ ?_ (b3 (5184*q+4373) 1 ?_ ?_ (b1 (3456*q+2915) 1 ?_ ?_ (ih' (3456*q+2915) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2461) 1 ?_ ?_ (ih' (2916*q+2461) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2463) 1 ?_ ?_ (ih' (2916*q+2463) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4929) 2 ?_ ?_ (b3 (3888*q+3285) 1 ?_ ?_ (ih' (3888*q+3285) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2465) 1 ?_ ?_ (ih' (2916*q+2465) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2467) 1 ?_ ?_ (ih' (2916*q+2467) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4937) 2 ?_ ?_ (b1 (3888*q+3291) 1 ?_ ?_ (ih' (3888*q+3291) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2469) 1 ?_ ?_ (ih' (2916*q+2469) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2471) 1 ?_ ?_ (ih' (2916*q+2471) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4945) 2 ?_ ?_ (b1 (7776*q+6593) 2 ?_ ?_ (b1 (5184*q+4395) 1 ?_ ?_ (b3 (3456*q+2929) 1 ?_ ?_ (ih' (3456*q+2929) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2473) 1 ?_ ?_ (ih' (2916*q+2473) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2475) 1 ?_ ?_ (ih' (2916*q+2475) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4953) 2 ?_ ?_ (b3 (3888*q+3301) 1 ?_ ?_ (ih' (3888*q+3301) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2477) 1 ?_ ?_ (ih' (2916*q+2477) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2479) 1 ?_ ?_ (ih' (2916*q+2479) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4961) 2 ?_ ?_ (b1 (3888*q+3307) 1 ?_ ?_ (ih' (3888*q+3307) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2481) 1 ?_ ?_ (ih' (2916*q+2481) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2483) 1 ?_ ?_ (ih' (2916*q+2483) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2485) 1 ?_ ?_ (ih' (2916*q+2485) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2487) 1 ?_ ?_ (ih' (2916*q+2487) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4977) 2 ?_ ?_ (b3 (3888*q+3317) 1 ?_ ?_ (ih' (3888*q+3317) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2489) 1 ?_ ?_ (ih' (2916*q+2489) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2491) 1 ?_ ?_ (ih' (2916*q+2491) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4985) 2 ?_ ?_ (b1 (3888*q+3323) 1 ?_ ?_ (ih' (3888*q+3323) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2493) 1 ?_ ?_ (ih' (2916*q+2493) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2495) 1 ?_ ?_ (ih' (2916*q+2495) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+4993) 2 ?_ ?_ (b1 (7776*q+6657) 2 ?_ ?_ (b3 (5184*q+4437) 1 ?_ ?_ (b3 (3456*q+2957) 1 ?_ ?_ (ih' (3456*q+2957) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2497) 1 ?_ ?_ (ih' (2916*q+2497) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2499) 1 ?_ ?_ (ih' (2916*q+2499) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5001) 2 ?_ ?_ (b3 (3888*q+3333) 1 ?_ ?_ (ih' (3888*q+3333) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2501) 1 ?_ ?_ (ih' (2916*q+2501) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2503) 1 ?_ ?_ (ih' (2916*q+2503) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5009) 2 ?_ ?_ (b1 (3888*q+3339) 1 ?_ ?_ (ih' (3888*q+3339) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2505) 1 ?_ ?_ (ih' (2916*q+2505) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2507) 1 ?_ ?_ (ih' (2916*q+2507) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5017) 2 ?_ ?_ (b1 (7776*q+6689) 2 ?_ ?_ (b1 (5184*q+4459) 1 ?_ ?_ (b1 (6912*q+5945) 2 ?_ ?_ (b1 (4608*q+3963) 1 ?_ ?_ (b3 (3072*q+2641) 1 ?_ ?_ (ih' (3072*q+2641) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2509) 1 ?_ ?_ (ih' (2916*q+2509) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2511) 1 ?_ ?_ (ih' (2916*q+2511) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5025) 2 ?_ ?_ (b3 (3888*q+3349) 1 ?_ ?_ (ih' (3888*q+3349) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2513) 1 ?_ ?_ (ih' (2916*q+2513) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2515) 1 ?_ ?_ (ih' (2916*q+2515) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5033) 2 ?_ ?_ (b1 (3888*q+3355) 1 ?_ ?_ (ih' (3888*q+3355) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2517) 1 ?_ ?_ (ih' (2916*q+2517) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2519) 1 ?_ ?_ (ih' (2916*q+2519) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5041) 2 ?_ ?_ (b1 (7776*q+6721) 2 ?_ ?_ (b1 (10368*q+8961) 2 ?_ ?_ (b3 (6912*q+5973) 1 ?_ ?_ (b3 (4608*q+3981) 1 ?_ ?_ (b3 (3072*q+2653) 1 ?_ ?_ (ih' (3072*q+2653) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2521) 1 ?_ ?_ (ih' (2916*q+2521) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2523) 1 ?_ ?_ (ih' (2916*q+2523) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5049) 2 ?_ ?_ (b3 (3888*q+3365) 1 ?_ ?_ (ih' (3888*q+3365) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2525) 1 ?_ ?_ (ih' (2916*q+2525) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2527) 1 ?_ ?_ (ih' (2916*q+2527) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5057) 2 ?_ ?_ (b1 (3888*q+3371) 1 ?_ ?_ (ih' (3888*q+3371) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2529) 1 ?_ ?_ (ih' (2916*q+2529) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2531) 1 ?_ ?_ (ih' (2916*q+2531) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5065) 2 ?_ ?_ (b1 (7776*q+6753) 2 ?_ ?_ (b3 (5184*q+4501) 1 ?_ ?_ (b1 (6912*q+6001) 2 ?_ ?_ (b1 (9216*q+8001) 2 ?_ ?_ (b3 (6144*q+5333) 1 ?_ ?_ (b1 (4096*q+3555) 1 ?_ ?_ (ih' (4096*q+3555) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2533) 1 ?_ ?_ (ih' (2916*q+2533) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2535) 1 ?_ ?_ (ih' (2916*q+2535) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5073) 2 ?_ ?_ (b3 (3888*q+3381) 1 ?_ ?_ (ih' (3888*q+3381) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2537) 1 ?_ ?_ (ih' (2916*q+2537) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2539) 1 ?_ ?_ (ih' (2916*q+2539) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5081) 2 ?_ ?_ (b1 (3888*q+3387) 1 ?_ ?_ (ih' (3888*q+3387) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2541) 1 ?_ ?_ (ih' (2916*q+2541) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2543) 1 ?_ ?_ (ih' (2916*q+2543) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5089) 2 ?_ ?_ (b1 (7776*q+6785) 2 ?_ ?_ (b1 (5184*q+4523) 1 ?_ ?_ (b1 (3456*q+3015) 1 ?_ ?_ (ih' (3456*q+3015) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2545) 1 ?_ ?_ (ih' (2916*q+2545) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2547) 1 ?_ ?_ (ih' (2916*q+2547) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5097) 2 ?_ ?_ (b3 (3888*q+3397) 1 ?_ ?_ (ih' (3888*q+3397) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2549) 1 ?_ ?_ (ih' (2916*q+2549) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2551) 1 ?_ ?_ (ih' (2916*q+2551) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5105) 2 ?_ ?_ (b1 (3888*q+3403) 1 ?_ ?_ (ih' (3888*q+3403) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2553) 1 ?_ ?_ (ih' (2916*q+2553) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2555) 1 ?_ ?_ (ih' (2916*q+2555) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5113) 2 ?_ ?_ (b1 (7776*q+6817) 2 ?_ ?_ (b1 (10368*q+9089) 2 ?_ ?_ (b1 (6912*q+6059) 1 ?_ ?_ (b1 (4608*q+4039) 1 ?_ ?_ (b1 (6144*q+5385) 2 ?_ ?_ (b3 (4096*q+3589) 1 ?_ ?_ (ih' (4096*q+3589) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2557) 1 ?_ ?_ (ih' (2916*q+2557) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2559) 1 ?_ ?_ (ih' (2916*q+2559) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5121) 2 ?_ ?_ (b3 (3888*q+3413) 1 ?_ ?_ (ih' (3888*q+3413) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2561) 1 ?_ ?_ (ih' (2916*q+2561) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2563) 1 ?_ ?_ (ih' (2916*q+2563) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5129) 2 ?_ ?_ (b1 (3888*q+3419) 1 ?_ ?_ (ih' (3888*q+3419) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2565) 1 ?_ ?_ (ih' (2916*q+2565) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2567) 1 ?_ ?_ (ih' (2916*q+2567) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5137) 2 ?_ ?_ (b1 (7776*q+6849) 2 ?_ ?_ (b3 (5184*q+4565) 1 ?_ ?_ (b1 (3456*q+3043) 1 ?_ ?_ (ih' (3456*q+3043) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2569) 1 ?_ ?_ (ih' (2916*q+2569) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2571) 1 ?_ ?_ (ih' (2916*q+2571) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5145) 2 ?_ ?_ (b3 (3888*q+3429) 1 ?_ ?_ (ih' (3888*q+3429) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2573) 1 ?_ ?_ (ih' (2916*q+2573) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2575) 1 ?_ ?_ (ih' (2916*q+2575) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5153) 2 ?_ ?_ (b1 (3888*q+3435) 1 ?_ ?_ (ih' (3888*q+3435) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2577) 1 ?_ ?_ (ih' (2916*q+2577) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2579) 1 ?_ ?_ (ih' (2916*q+2579) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5161) 2 ?_ ?_ (b1 (7776*q+6881) 2 ?_ ?_ (b1 (5184*q+4587) 1 ?_ ?_ (b3 (3456*q+3057) 1 ?_ ?_ (ih' (3456*q+3057) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2581) 1 ?_ ?_ (ih' (2916*q+2581) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2583) 1 ?_ ?_ (ih' (2916*q+2583) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5169) 2 ?_ ?_ (b3 (3888*q+3445) 1 ?_ ?_ (ih' (3888*q+3445) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2585) 1 ?_ ?_ (ih' (2916*q+2585) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2587) 1 ?_ ?_ (ih' (2916*q+2587) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5177) 2 ?_ ?_ (b1 (3888*q+3451) 1 ?_ ?_ (ih' (3888*q+3451) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2589) 1 ?_ ?_ (ih' (2916*q+2589) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2591) 1 ?_ ?_ (ih' (2916*q+2591) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2593) 1 ?_ ?_ (ih' (2916*q+2593) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2595) 1 ?_ ?_ (ih' (2916*q+2595) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5193) 2 ?_ ?_ (b3 (3888*q+3461) 1 ?_ ?_ (ih' (3888*q+3461) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2597) 1 ?_ ?_ (ih' (2916*q+2597) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2599) 1 ?_ ?_ (ih' (2916*q+2599) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5201) 2 ?_ ?_ (b1 (3888*q+3467) 1 ?_ ?_ (ih' (3888*q+3467) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2601) 1 ?_ ?_ (ih' (2916*q+2601) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2603) 1 ?_ ?_ (ih' (2916*q+2603) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5209) 2 ?_ ?_ (b1 (7776*q+6945) 2 ?_ ?_ (b3 (5184*q+4629) 1 ?_ ?_ (b3 (3456*q+3085) 1 ?_ ?_ (ih' (3456*q+3085) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2605) 1 ?_ ?_ (ih' (2916*q+2605) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2607) 1 ?_ ?_ (ih' (2916*q+2607) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5217) 2 ?_ ?_ (b3 (3888*q+3477) 1 ?_ ?_ (ih' (3888*q+3477) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2609) 1 ?_ ?_ (ih' (2916*q+2609) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2611) 1 ?_ ?_ (ih' (2916*q+2611) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5225) 2 ?_ ?_ (b1 (3888*q+3483) 1 ?_ ?_ (ih' (3888*q+3483) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2613) 1 ?_ ?_ (ih' (2916*q+2613) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2615) 1 ?_ ?_ (ih' (2916*q+2615) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5233) 2 ?_ ?_ (b1 (7776*q+6977) 2 ?_ ?_ (b1 (5184*q+4651) 1 ?_ ?_ (b1 (6912*q+6201) 2 ?_ ?_ (b3 (4608*q+4133) 1 ?_ ?_ (b1 (3072*q+2755) 1 ?_ ?_ (ih' (3072*q+2755) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2617) 1 ?_ ?_ (ih' (2916*q+2617) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2619) 1 ?_ ?_ (ih' (2916*q+2619) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5241) 2 ?_ ?_ (b3 (3888*q+3493) 1 ?_ ?_ (ih' (3888*q+3493) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2621) 1 ?_ ?_ (ih' (2916*q+2621) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2623) 1 ?_ ?_ (ih' (2916*q+2623) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5249) 2 ?_ ?_ (b1 (3888*q+3499) 1 ?_ ?_ (ih' (3888*q+3499) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2625) 1 ?_ ?_ (ih' (2916*q+2625) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2627) 1 ?_ ?_ (ih' (2916*q+2627) ?_ ?_ ?_) <;> omega
+  · exact h4 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2629) 1 ?_ ?_ (ih' (2916*q+2629) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2631) 1 ?_ ?_ (ih' (2916*q+2631) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5265) 2 ?_ ?_ (b3 (3888*q+3509) 1 ?_ ?_ (ih' (3888*q+3509) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2633) 1 ?_ ?_ (ih' (2916*q+2633) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2635) 1 ?_ ?_ (ih' (2916*q+2635) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5273) 2 ?_ ?_ (b1 (3888*q+3515) 1 ?_ ?_ (ih' (3888*q+3515) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2637) 1 ?_ ?_ (ih' (2916*q+2637) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2639) 1 ?_ ?_ (ih' (2916*q+2639) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5281) 2 ?_ ?_ (b1 (7776*q+7041) 2 ?_ ?_ (b3 (5184*q+4693) 1 ?_ ?_ (b1 (6912*q+6257) 2 ?_ ?_ (b1 (4608*q+4171) 1 ?_ ?_ (b1 (6144*q+5561) 2 ?_ ?_ (b1 (4096*q+3707) 1 ?_ ?_ (ih' (4096*q+3707) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2641) 1 ?_ ?_ (ih' (2916*q+2641) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2643) 1 ?_ ?_ (ih' (2916*q+2643) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5289) 2 ?_ ?_ (b3 (3888*q+3525) 1 ?_ ?_ (ih' (3888*q+3525) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2645) 1 ?_ ?_ (ih' (2916*q+2645) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2647) 1 ?_ ?_ (ih' (2916*q+2647) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5297) 2 ?_ ?_ (b1 (3888*q+3531) 1 ?_ ?_ (ih' (3888*q+3531) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2649) 1 ?_ ?_ (ih' (2916*q+2649) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2651) 1 ?_ ?_ (ih' (2916*q+2651) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5305) 2 ?_ ?_ (b1 (7776*q+7073) 2 ?_ ?_ (b1 (5184*q+4715) 1 ?_ ?_ (b1 (3456*q+3143) 1 ?_ ?_ (ih' (3456*q+3143) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2653) 1 ?_ ?_ (ih' (2916*q+2653) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2655) 1 ?_ ?_ (ih' (2916*q+2655) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5313) 2 ?_ ?_ (b3 (3888*q+3541) 1 ?_ ?_ (ih' (3888*q+3541) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2657) 1 ?_ ?_ (ih' (2916*q+2657) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2659) 1 ?_ ?_ (ih' (2916*q+2659) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5321) 2 ?_ ?_ (b1 (3888*q+3547) 1 ?_ ?_ (ih' (3888*q+3547) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2661) 1 ?_ ?_ (ih' (2916*q+2661) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2663) 1 ?_ ?_ (ih' (2916*q+2663) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5329) 2 ?_ ?_ (b1 (7776*q+7105) 2 ?_ ?_ (b1 (10368*q+9473) 2 ?_ ?_ (b1 (6912*q+6315) 1 ?_ ?_ (b3 (4608*q+4209) 1 ?_ ?_ (b3 (3072*q+2805) 1 ?_ ?_ (ih' (3072*q+2805) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2665) 1 ?_ ?_ (ih' (2916*q+2665) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2667) 1 ?_ ?_ (ih' (2916*q+2667) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5337) 2 ?_ ?_ (b3 (3888*q+3557) 1 ?_ ?_ (ih' (3888*q+3557) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2669) 1 ?_ ?_ (ih' (2916*q+2669) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2671) 1 ?_ ?_ (ih' (2916*q+2671) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5345) 2 ?_ ?_ (b1 (3888*q+3563) 1 ?_ ?_ (ih' (3888*q+3563) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2673) 1 ?_ ?_ (ih' (2916*q+2673) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2675) 1 ?_ ?_ (ih' (2916*q+2675) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5353) 2 ?_ ?_ (b1 (7776*q+7137) 2 ?_ ?_ (b3 (5184*q+4757) 1 ?_ ?_ (b1 (3456*q+3171) 1 ?_ ?_ (ih' (3456*q+3171) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2677) 1 ?_ ?_ (ih' (2916*q+2677) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2679) 1 ?_ ?_ (ih' (2916*q+2679) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5361) 2 ?_ ?_ (b3 (3888*q+3573) 1 ?_ ?_ (ih' (3888*q+3573) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2681) 1 ?_ ?_ (ih' (2916*q+2681) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2683) 1 ?_ ?_ (ih' (2916*q+2683) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5369) 2 ?_ ?_ (b1 (3888*q+3579) 1 ?_ ?_ (ih' (3888*q+3579) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2685) 1 ?_ ?_ (ih' (2916*q+2685) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2687) 1 ?_ ?_ (ih' (2916*q+2687) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5377) 2 ?_ ?_ (b1 (7776*q+7169) 2 ?_ ?_ (b1 (5184*q+4779) 1 ?_ ?_ (b3 (3456*q+3185) 1 ?_ ?_ (ih' (3456*q+3185) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2689) 1 ?_ ?_ (ih' (2916*q+2689) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2691) 1 ?_ ?_ (ih' (2916*q+2691) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5385) 2 ?_ ?_ (b3 (3888*q+3589) 1 ?_ ?_ (ih' (3888*q+3589) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2693) 1 ?_ ?_ (ih' (2916*q+2693) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2695) 1 ?_ ?_ (ih' (2916*q+2695) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5393) 2 ?_ ?_ (b1 (3888*q+3595) 1 ?_ ?_ (ih' (3888*q+3595) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2697) 1 ?_ ?_ (ih' (2916*q+2697) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2699) 1 ?_ ?_ (ih' (2916*q+2699) ?_ ?_ ?_) <;> omega
+  · exact h1 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2701) 1 ?_ ?_ (ih' (2916*q+2701) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2703) 1 ?_ ?_ (ih' (2916*q+2703) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5409) 2 ?_ ?_ (b3 (3888*q+3605) 1 ?_ ?_ (ih' (3888*q+3605) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2705) 1 ?_ ?_ (ih' (2916*q+2705) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2707) 1 ?_ ?_ (ih' (2916*q+2707) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5417) 2 ?_ ?_ (b1 (3888*q+3611) 1 ?_ ?_ (ih' (3888*q+3611) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2709) 1 ?_ ?_ (ih' (2916*q+2709) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2711) 1 ?_ ?_ (ih' (2916*q+2711) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5425) 2 ?_ ?_ (b1 (7776*q+7233) 2 ?_ ?_ (b3 (5184*q+4821) 1 ?_ ?_ (b3 (3456*q+3213) 1 ?_ ?_ (ih' (3456*q+3213) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2713) 1 ?_ ?_ (ih' (2916*q+2713) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2715) 1 ?_ ?_ (ih' (2916*q+2715) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5433) 2 ?_ ?_ (b3 (3888*q+3621) 1 ?_ ?_ (ih' (3888*q+3621) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2717) 1 ?_ ?_ (ih' (2916*q+2717) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2719) 1 ?_ ?_ (ih' (2916*q+2719) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5441) 2 ?_ ?_ (b1 (3888*q+3627) 1 ?_ ?_ (ih' (3888*q+3627) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2721) 1 ?_ ?_ (ih' (2916*q+2721) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2723) 1 ?_ ?_ (ih' (2916*q+2723) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5449) 2 ?_ ?_ (b1 (7776*q+7265) 2 ?_ ?_ (b1 (5184*q+4843) 1 ?_ ?_ (b1 (6912*q+6457) 2 ?_ ?_ (b1 (9216*q+8609) 2 ?_ ?_ (b1 (6144*q+5739) 1 ?_ ?_ (b3 (4096*q+3825) 1 ?_ ?_ (ih' (4096*q+3825) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2725) 1 ?_ ?_ (ih' (2916*q+2725) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2727) 1 ?_ ?_ (ih' (2916*q+2727) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5457) 2 ?_ ?_ (b3 (3888*q+3637) 1 ?_ ?_ (ih' (3888*q+3637) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2729) 1 ?_ ?_ (ih' (2916*q+2729) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2731) 1 ?_ ?_ (ih' (2916*q+2731) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5465) 2 ?_ ?_ (b1 (3888*q+3643) 1 ?_ ?_ (ih' (3888*q+3643) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2733) 1 ?_ ?_ (ih' (2916*q+2733) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2735) 1 ?_ ?_ (ih' (2916*q+2735) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5473) 2 ?_ ?_ (b1 (7776*q+7297) 2 ?_ ?_ (b1 (10368*q+9729) 2 ?_ ?_ (b3 (6912*q+6485) 1 ?_ ?_ (b1 (4608*q+4323) 1 ?_ ?_ (b3 (3072*q+2881) 1 ?_ ?_ (ih' (3072*q+2881) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2737) 1 ?_ ?_ (ih' (2916*q+2737) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2739) 1 ?_ ?_ (ih' (2916*q+2739) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5481) 2 ?_ ?_ (b3 (3888*q+3653) 1 ?_ ?_ (ih' (3888*q+3653) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2741) 1 ?_ ?_ (ih' (2916*q+2741) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2743) 1 ?_ ?_ (ih' (2916*q+2743) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5489) 2 ?_ ?_ (b1 (3888*q+3659) 1 ?_ ?_ (ih' (3888*q+3659) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2745) 1 ?_ ?_ (ih' (2916*q+2745) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2747) 1 ?_ ?_ (ih' (2916*q+2747) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5497) 2 ?_ ?_ (b1 (7776*q+7329) 2 ?_ ?_ (b3 (5184*q+4885) 1 ?_ ?_ (b1 (6912*q+6513) 2 ?_ ?_ (b3 (4608*q+4341) 1 ?_ ?_ (b3 (3072*q+2893) 1 ?_ ?_ (ih' (3072*q+2893) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2749) 1 ?_ ?_ (ih' (2916*q+2749) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2751) 1 ?_ ?_ (ih' (2916*q+2751) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5505) 2 ?_ ?_ (b3 (3888*q+3669) 1 ?_ ?_ (ih' (3888*q+3669) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2753) 1 ?_ ?_ (ih' (2916*q+2753) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2755) 1 ?_ ?_ (ih' (2916*q+2755) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5513) 2 ?_ ?_ (b1 (3888*q+3675) 1 ?_ ?_ (ih' (3888*q+3675) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2757) 1 ?_ ?_ (ih' (2916*q+2757) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2759) 1 ?_ ?_ (ih' (2916*q+2759) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5521) 2 ?_ ?_ (b1 (7776*q+7361) 2 ?_ ?_ (b1 (5184*q+4907) 1 ?_ ?_ (b1 (3456*q+3271) 1 ?_ ?_ (ih' (3456*q+3271) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2761) 1 ?_ ?_ (ih' (2916*q+2761) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2763) 1 ?_ ?_ (ih' (2916*q+2763) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5529) 2 ?_ ?_ (b3 (3888*q+3685) 1 ?_ ?_ (ih' (3888*q+3685) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2765) 1 ?_ ?_ (ih' (2916*q+2765) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2767) 1 ?_ ?_ (ih' (2916*q+2767) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5537) 2 ?_ ?_ (b1 (3888*q+3691) 1 ?_ ?_ (ih' (3888*q+3691) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2769) 1 ?_ ?_ (ih' (2916*q+2769) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2771) 1 ?_ ?_ (ih' (2916*q+2771) ?_ ?_ ?_) <;> omega
+  · exact h2 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2773) 1 ?_ ?_ (ih' (2916*q+2773) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2775) 1 ?_ ?_ (ih' (2916*q+2775) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5553) 2 ?_ ?_ (b3 (3888*q+3701) 1 ?_ ?_ (ih' (3888*q+3701) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2777) 1 ?_ ?_ (ih' (2916*q+2777) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2779) 1 ?_ ?_ (ih' (2916*q+2779) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5561) 2 ?_ ?_ (b1 (3888*q+3707) 1 ?_ ?_ (ih' (3888*q+3707) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2781) 1 ?_ ?_ (ih' (2916*q+2781) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2783) 1 ?_ ?_ (ih' (2916*q+2783) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5569) 2 ?_ ?_ (b1 (7776*q+7425) 2 ?_ ?_ (b3 (5184*q+4949) 1 ?_ ?_ (b1 (3456*q+3299) 1 ?_ ?_ (ih' (3456*q+3299) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2785) 1 ?_ ?_ (ih' (2916*q+2785) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2787) 1 ?_ ?_ (ih' (2916*q+2787) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5577) 2 ?_ ?_ (b3 (3888*q+3717) 1 ?_ ?_ (ih' (3888*q+3717) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2789) 1 ?_ ?_ (ih' (2916*q+2789) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2791) 1 ?_ ?_ (ih' (2916*q+2791) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5585) 2 ?_ ?_ (b1 (3888*q+3723) 1 ?_ ?_ (ih' (3888*q+3723) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2793) 1 ?_ ?_ (ih' (2916*q+2793) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2795) 1 ?_ ?_ (ih' (2916*q+2795) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5593) 2 ?_ ?_ (b1 (7776*q+7457) 2 ?_ ?_ (b1 (5184*q+4971) 1 ?_ ?_ (b3 (3456*q+3313) 1 ?_ ?_ (ih' (3456*q+3313) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2797) 1 ?_ ?_ (ih' (2916*q+2797) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2799) 1 ?_ ?_ (ih' (2916*q+2799) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5601) 2 ?_ ?_ (b3 (3888*q+3733) 1 ?_ ?_ (ih' (3888*q+3733) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2801) 1 ?_ ?_ (ih' (2916*q+2801) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2803) 1 ?_ ?_ (ih' (2916*q+2803) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5609) 2 ?_ ?_ (b1 (3888*q+3739) 1 ?_ ?_ (ih' (3888*q+3739) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2805) 1 ?_ ?_ (ih' (2916*q+2805) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2807) 1 ?_ ?_ (ih' (2916*q+2807) ?_ ?_ ?_) <;> omega
+  · exact h3 _ hx1 (by omega) ih
+  · refine b3 (2916*q+2809) 1 ?_ ?_ (ih' (2916*q+2809) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2811) 1 ?_ ?_ (ih' (2916*q+2811) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5625) 2 ?_ ?_ (b3 (3888*q+3749) 1 ?_ ?_ (ih' (3888*q+3749) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2813) 1 ?_ ?_ (ih' (2916*q+2813) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2815) 1 ?_ ?_ (ih' (2916*q+2815) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5633) 2 ?_ ?_ (b1 (3888*q+3755) 1 ?_ ?_ (ih' (3888*q+3755) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2817) 1 ?_ ?_ (ih' (2916*q+2817) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2819) 1 ?_ ?_ (ih' (2916*q+2819) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5641) 2 ?_ ?_ (b1 (7776*q+7521) 2 ?_ ?_ (b3 (5184*q+5013) 1 ?_ ?_ (b3 (3456*q+3341) 1 ?_ ?_ (ih' (3456*q+3341) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2821) 1 ?_ ?_ (ih' (2916*q+2821) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2823) 1 ?_ ?_ (ih' (2916*q+2823) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5649) 2 ?_ ?_ (b3 (3888*q+3765) 1 ?_ ?_ (ih' (3888*q+3765) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2825) 1 ?_ ?_ (ih' (2916*q+2825) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2827) 1 ?_ ?_ (ih' (2916*q+2827) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5657) 2 ?_ ?_ (b1 (3888*q+3771) 1 ?_ ?_ (ih' (3888*q+3771) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2829) 1 ?_ ?_ (ih' (2916*q+2829) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2831) 1 ?_ ?_ (ih' (2916*q+2831) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5665) 2 ?_ ?_ (b1 (7776*q+7553) 2 ?_ ?_ (b1 (5184*q+5035) 1 ?_ ?_ (b1 (6912*q+6713) 2 ?_ ?_ (b1 (4608*q+4475) 1 ?_ ?_ (b1 (3072*q+2983) 1 ?_ ?_ (ih' (3072*q+2983) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2833) 1 ?_ ?_ (ih' (2916*q+2833) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2835) 1 ?_ ?_ (ih' (2916*q+2835) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5673) 2 ?_ ?_ (b3 (3888*q+3781) 1 ?_ ?_ (ih' (3888*q+3781) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2837) 1 ?_ ?_ (ih' (2916*q+2837) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2839) 1 ?_ ?_ (ih' (2916*q+2839) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5681) 2 ?_ ?_ (b1 (3888*q+3787) 1 ?_ ?_ (ih' (3888*q+3787) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2841) 1 ?_ ?_ (ih' (2916*q+2841) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2843) 1 ?_ ?_ (ih' (2916*q+2843) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5689) 2 ?_ ?_ (b1 (7776*q+7585) 2 ?_ ?_ (b1 (10368*q+10113) 2 ?_ ?_ (b3 (6912*q+6741) 1 ?_ ?_ (b3 (4608*q+4493) 1 ?_ ?_ (b1 (3072*q+2995) 1 ?_ ?_ (ih' (3072*q+2995) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2845) 1 ?_ ?_ (ih' (2916*q+2845) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2847) 1 ?_ ?_ (ih' (2916*q+2847) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5697) 2 ?_ ?_ (b3 (3888*q+3797) 1 ?_ ?_ (ih' (3888*q+3797) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2849) 1 ?_ ?_ (ih' (2916*q+2849) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2851) 1 ?_ ?_ (ih' (2916*q+2851) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5705) 2 ?_ ?_ (b1 (3888*q+3803) 1 ?_ ?_ (ih' (3888*q+3803) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2853) 1 ?_ ?_ (ih' (2916*q+2853) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2855) 1 ?_ ?_ (ih' (2916*q+2855) ?_ ?_ ?_) <;> omega
+  · refine b1 (23328*q+22853) 4 ?_ ?_ (b1 (15552*q+15235) 1 ?_ ?_ (b1 (20736*q+20313) 2 ?_ ?_ (b3 (13824*q+13541) 1 ?_ ?_ (b1 (9216*q+9027) 1 ?_ ?_ (b3 (6144*q+6017) 1 ?_ ?_ (b1 (4096*q+4011) 1 ?_ ?_ (ih' (4096*q+4011) ?_ ?_ ?_))))))) <;> omega
+  · refine b3 (2916*q+2857) 1 ?_ ?_ (ih' (2916*q+2857) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2859) 1 ?_ ?_ (ih' (2916*q+2859) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5721) 2 ?_ ?_ (b3 (3888*q+3813) 1 ?_ ?_ (ih' (3888*q+3813) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2861) 1 ?_ ?_ (ih' (2916*q+2861) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2863) 1 ?_ ?_ (ih' (2916*q+2863) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5729) 2 ?_ ?_ (b1 (3888*q+3819) 1 ?_ ?_ (ih' (3888*q+3819) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2865) 1 ?_ ?_ (ih' (2916*q+2865) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2867) 1 ?_ ?_ (ih' (2916*q+2867) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5737) 2 ?_ ?_ (b1 (7776*q+7649) 2 ?_ ?_ (b1 (5184*q+5099) 1 ?_ ?_ (b1 (3456*q+3399) 1 ?_ ?_ (ih' (3456*q+3399) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2869) 1 ?_ ?_ (ih' (2916*q+2869) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2871) 1 ?_ ?_ (ih' (2916*q+2871) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5745) 2 ?_ ?_ (b3 (3888*q+3829) 1 ?_ ?_ (ih' (3888*q+3829) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2873) 1 ?_ ?_ (ih' (2916*q+2873) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2875) 1 ?_ ?_ (ih' (2916*q+2875) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5753) 2 ?_ ?_ (b1 (3888*q+3835) 1 ?_ ?_ (ih' (3888*q+3835) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2877) 1 ?_ ?_ (ih' (2916*q+2877) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2879) 1 ?_ ?_ (ih' (2916*q+2879) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5761) 2 ?_ ?_ (b1 (7776*q+7681) 2 ?_ ?_ (b1 (10368*q+10241) 2 ?_ ?_ (b1 (6912*q+6827) 1 ?_ ?_ (b1 (4608*q+4551) 1 ?_ ?_ (b3 (3072*q+3033) 1 ?_ ?_ (ih' (3072*q+3033) ?_ ?_ ?_)))))) <;> omega
+  · refine b3 (2916*q+2881) 1 ?_ ?_ (ih' (2916*q+2881) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2883) 1 ?_ ?_ (ih' (2916*q+2883) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5769) 2 ?_ ?_ (b3 (3888*q+3845) 1 ?_ ?_ (ih' (3888*q+3845) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2885) 1 ?_ ?_ (ih' (2916*q+2885) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2887) 1 ?_ ?_ (ih' (2916*q+2887) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5777) 2 ?_ ?_ (b1 (3888*q+3851) 1 ?_ ?_ (ih' (3888*q+3851) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2889) 1 ?_ ?_ (ih' (2916*q+2889) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2891) 1 ?_ ?_ (ih' (2916*q+2891) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5785) 2 ?_ ?_ (b1 (7776*q+7713) 2 ?_ ?_ (b3 (5184*q+5141) 1 ?_ ?_ (b1 (3456*q+3427) 1 ?_ ?_ (ih' (3456*q+3427) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2893) 1 ?_ ?_ (ih' (2916*q+2893) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2895) 1 ?_ ?_ (ih' (2916*q+2895) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5793) 2 ?_ ?_ (b3 (3888*q+3861) 1 ?_ ?_ (ih' (3888*q+3861) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2897) 1 ?_ ?_ (ih' (2916*q+2897) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2899) 1 ?_ ?_ (ih' (2916*q+2899) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5801) 2 ?_ ?_ (b1 (3888*q+3867) 1 ?_ ?_ (ih' (3888*q+3867) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2901) 1 ?_ ?_ (ih' (2916*q+2901) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2903) 1 ?_ ?_ (ih' (2916*q+2903) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5809) 2 ?_ ?_ (b1 (7776*q+7745) 2 ?_ ?_ (b1 (5184*q+5163) 1 ?_ ?_ (b3 (3456*q+3441) 1 ?_ ?_ (ih' (3456*q+3441) ?_ ?_ ?_)))) <;> omega
+  · refine b3 (2916*q+2905) 1 ?_ ?_ (ih' (2916*q+2905) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2907) 1 ?_ ?_ (ih' (2916*q+2907) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5817) 2 ?_ ?_ (b3 (3888*q+3877) 1 ?_ ?_ (ih' (3888*q+3877) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2909) 1 ?_ ?_ (ih' (2916*q+2909) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2911) 1 ?_ ?_ (ih' (2916*q+2911) ?_ ?_ ?_) <;> omega
+  · refine b1 (5832*q+5825) 2 ?_ ?_ (b1 (3888*q+3883) 1 ?_ ?_ (ih' (3888*q+3883) ?_ ?_ ?_)) <;> omega
+  · refine b3 (2916*q+2913) 1 ?_ ?_ (ih' (2916*q+2913) ?_ ?_ ?_) <;> omega
+  · refine b1 (2916*q+2915) 1 ?_ ?_ (ih' (2916*q+2915) ?_ ?_ ?_) <;> omega
+
+theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_mo_507809.main := by
+  intro h1 h2 h3 h4
+  have key : ∀ x : ℕ, 0 < x → Odd x → ∃ n, x ∈ layer n := by
+    intro x
+    induction x using Nat.strong_induction_on with
+    | _ x ih =>
+      intro hx0 hxo
+      rcases Nat.lt_or_ge x 2 with hl | hl
+      · have : x = 1 := by omega
+        subst this
+        exact ⟨0, by simp [layer]⟩
+      · exact step h1 h2 h3 h4 x hl hxo (fun y hy hy0 hyo => ih y hy hy0 hyo)
+  ext x
+  simp only [Set.mem_iUnion, Finset.mem_coe, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨j,hj⟩
-    have h := layer_odd hj
-    exact ⟨by obtain ⟨t,ht⟩ := h; omega, h⟩
-  · rintro ⟨_,u,rfl⟩
-    exact allR u
+  · rintro ⟨n, hn⟩
+    exact layer_pos_odd n x hn
+  · rintro ⟨hx0, hxo⟩
+    exact key x hx0 hxo
 
 end OMA.R_mo_507809_R1
