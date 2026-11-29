@@ -2,7 +2,6 @@ name: Verify Left to Solve candidates
 on:
   push:
     branches: [codex/lean-runner-smoke]
-    paths: [codex-candidates/*.lean]
 permissions:
   contents: read
 concurrency:
