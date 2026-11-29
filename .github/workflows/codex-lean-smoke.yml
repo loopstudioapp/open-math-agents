@@ -1,0 +1,32 @@
+name: Lean runner smoke test
+on:
+  push:
+    branches: [codex/lean-runner-smoke]
+    paths: [.github/workflows/codex-lean-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Build pinned Mathlib and check a Lean theorem
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o /tmp/elan.tar.gz
+          tar -xzf /tmp/elan.tar.gz -C /tmp elan-init
+          /tmp/elan-init -y --no-modify-path --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          git init fc
+          git -C fc fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C fc checkout --detach FETCH_HEAD
+          cd fc
+          lake exe cache get
+          lake build FormalConjecturesUtil FormalConjecturesForMathlib
+          cat > Smoke.lean <<'LEAN'
+          import FormalConjecturesUtil
+          theorem smoke (n : Nat) : n + 0 = n := by simp
+          #print axioms smoke
+          LEAN
+          lake env lean Smoke.lean
